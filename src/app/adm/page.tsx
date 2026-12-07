@@ -327,190 +327,169 @@ function DashboardAba({ hoje, ontem, mes, somaHoje, somaOntem, somaMes, clientes
   ontem: { total: number; tipo_pagamento: string; operador?: string | null }[];
   mes: { total: number; tipo_pagamento: string; operador?: string | null }[];
   somaHoje: number; somaOntem: number; somaMes: number;
-  clientesHoje: number;
-  clientesOntem: number;
-  clientesMes: number;
+  clientesHoje: number; clientesOntem: number; clientesMes: number;
   carregando: boolean; onAtualizar: () => void;
   mostrarOperadores?: boolean;
 }) {
   function totaisPorPgto(lista: { total: number; tipo_pagamento: string }[]) {
     const acc: Record<string, number> = { dinheiro: 0, cartao: 0, pix: 0, fiado: 0, outros: 0 };
-    for (const v of lista) {
-      const k = normalizarPgto(v.tipo_pagamento);
-      acc[k] = (acc[k] || 0) + Number(v.total || 0);
-    }
+    for (const v of lista) { const k = normalizarPgto(v.tipo_pagamento); acc[k] = (acc[k] || 0) + Number(v.total || 0); }
     return acc;
   }
-
-  const totHoje  = totaisPorPgto(hoje);
-  const totOntem = totaisPorPgto(ontem);
-  const totMes   = totaisPorPgto(mes);
-  // somaHoje/somaOntem/somaMes vêm das props (RPC — sem limite de linhas)
-  const qtdHoje   = clientesHoje;
-  const qtdMes    = clientesMes;
-
+  const totHoje = totaisPorPgto(hoje);
+  const totMes  = totaisPorPgto(mes);
   function dadosPizza(tots: Record<string, number>) {
     return Object.entries(PGTO_LABEL).map(([key, label]) => ({ label, valor: tots[key] || 0, cor: PGTO_CORES[key] }));
   }
+  const varVendas   = somaOntem > 0 ? ((somaHoje - somaOntem) / somaOntem) * 100 : null;
+  const varClientes = clientesOntem > 0 ? ((clientesHoje - clientesOntem) / clientesOntem) * 100 : null;
+  const ticketHoje  = clientesHoje > 0 ? somaHoje / clientesHoje : 0;
+  const agoraSP     = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const diaAtual    = agoraSP.getDate();
+  const diasNoMes   = new Date(agoraSP.getFullYear(), agoraSP.getMonth() + 1, 0).getDate();
+  const mediaDiaria = diaAtual > 0 && somaMes > 0 ? somaMes / diaAtual : 0;
+  const projecaoMes = mediaDiaria * diasNoMes;
 
-  const cardDash: React.CSSProperties = {
-    background: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    boxShadow: "0 2px 12px rgba(0,0,0,0.07)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 16,
-  };
+  const card: React.CSSProperties = { background: "#fff", borderRadius: 18, padding: 22, boxShadow: "0 1px 8px rgba(15,23,42,.07)", display: "flex", flexDirection: "column", gap: 12 };
+
+  function Variacao({ pct }: { pct: number | null }) {
+    if (pct === null) return null;
+    const positivo = pct >= 0;
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 20, background: positivo ? "#dcfce7" : "#fee2e2", color: positivo ? "#15803d" : "#b91c1c" }}>
+        {positivo ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}% vs ontem
+      </span>
+    );
+  }
 
   if (carregando) return (
-    <section style={{ padding: 24, textAlign: "center", color: "#64748b" }}>⏳ Carregando dados...</section>
+    <div style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 15 }}>
+      <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
+      Carregando dados...
+    </div>
   );
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 20, padding: "4px 0" }}>
+
+      {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-        <div style={{ fontWeight: 800, fontSize: 20, color: "#0f172a" }}>📈 Dashboard</div>
-        <button onClick={onAtualizar} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#f8fafc", cursor: "pointer", fontWeight: 600, fontSize: 13 }}>
+        <div>
+          <div style={{ fontWeight: 900, fontSize: 22, color: "#0f172a" }}>Dashboard</div>
+          <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 2 }}>Visão geral do seu negócio</div>
+        </div>
+        <button onClick={onAtualizar} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 18px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 13, color: "#475569" }}>
           🔄 Atualizar
         </button>
       </div>
 
-      {/* Cards de resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 }}>
-        {[
-          { label: "Hoje", valor: somaHoje, qtd: clientesHoje, cor: "#16a34a" },
-          { label: "Ontem", valor: somaOntem, qtd: clientesOntem, cor: "#64748b" },
-          { label: "Mês", valor: somaMes, qtd: clientesMes, cor: "#2563eb" },
-        ].map((c) => {
-          const ticket = c.qtd > 0 ? c.valor / c.qtd : 0;
-          return (
-            <div key={c.label} style={{ background: "#fff", borderRadius: 12, padding: "16px 20px", boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderTop: `4px solid ${c.cor}` }}>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600, marginBottom: 4 }}>{c.label}</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: c.cor }}>R$ {c.valor.toFixed(2).replace(".", ",")}</div>
-              {ticket > 0 && (
-                <div style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>
-                  Ticket médio: <strong>R$ {ticket.toFixed(2).replace(".", ",")}</strong>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {/* KPIs principais — linha 1 */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
 
-      {/* 3 gráficos */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
-
-        {/* Gráfico 1: Pizza vendas de hoje por forma de pagamento */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Vendas de Hoje</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Por forma de pagamento</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
-            <PizzaChart dados={dadosPizza(totHoje)} />
-            <Legenda dados={dadosPizza(totHoje)} />
+        {/* Vendas hoje */}
+        <div style={{ ...card, borderLeft: "4px solid #16a34a" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas Hoje</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
+            R$ {somaHoje.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
           </div>
-          <div style={{ textAlign: "center", fontSize: 13, color: "#475569" }}>
-            Total: <strong>R$ {somaHoje.toFixed(2).replace(".", ",")}</strong> · {qtdHoje} venda(s)
-          </div>
+          <Variacao pct={varVendas} />
+          {ticketHoje > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Ticket médio: <strong style={{ color: "#475569" }}>R$ {ticketHoje.toFixed(2).replace(".", ",")}</strong></div>}
         </div>
 
-        {/* Gráfico 2: Barras hoje vs ontem */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Hoje vs Ontem</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Comparação de total de vendas</div>
+        {/* Vendas ontem */}
+        <div style={{ ...card, borderLeft: "4px solid #94a3b8" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas Ontem</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
+            R$ {somaOntem.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </div>
+          <div style={{ fontSize: 12, color: "#94a3b8" }}>{clientesOntem} atendimento(s)</div>
+        </div>
+
+        {/* Vendas mês */}
+        <div style={{ ...card, borderLeft: "4px solid #2563eb" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas no Mês</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
+            R$ {somaMes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </div>
+          {projecaoMes > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Projeção: <strong style={{ color: "#2563eb" }}>R$ {projecaoMes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong></div>}
+        </div>
+
+      </div>
+
+      {/* KPIs clientes — linha 2 */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
+
+        <div style={{ ...card, borderLeft: "4px solid #7c3aed" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes Hoje</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesHoje}</div>
+          <Variacao pct={varClientes} />
+        </div>
+
+        <div style={{ ...card, borderLeft: "4px solid #94a3b8" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes Ontem</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesOntem}</div>
+          <div style={{ fontSize: 12, color: "#94a3b8" }}>atendimentos</div>
+        </div>
+
+        <div style={{ ...card, borderLeft: "4px solid #0891b2" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes no Mês</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesMes}</div>
+          {clientesMes > 0 && diaAtual > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Média: <strong style={{ color: "#0891b2" }}>{Math.round(clientesMes / diaAtual)}/dia</strong></div>}
+        </div>
+
+      </div>
+
+      {/* Gráficos lado a lado */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
+
+        {/* Pizza hoje */}
+        <div style={card}>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Hoje por forma de pagamento</div>
+          {dadosPizza(totHoje).some(d => d.valor > 0) ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center", padding: "8px 0" }}>
+              <PizzaChart dados={dadosPizza(totHoje)} tamanho={160} />
+              <Legenda dados={dadosPizza(totHoje)} />
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", color: "#94a3b8", padding: 32, fontSize: 14 }}>Sem vendas hoje</div>
+          )}
+        </div>
+
+        {/* Comparação hoje vs ontem */}
+        <div style={card}>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Hoje vs Ontem</div>
           <GraficoBarras hoje={somaHoje} ontem={somaOntem} />
-          {somaOntem > 0 && (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: somaHoje >= somaOntem ? "#16a34a" : "#ea580c" }}>
-              {somaHoje >= somaOntem
-                ? `▲ +R$ ${(somaHoje - somaOntem).toFixed(2).replace(".", ",")} acima de ontem`
-                : `▼ -R$ ${(somaOntem - somaHoje).toFixed(2).replace(".", ",")} abaixo de ontem`}
+          <div style={{ display: "flex", justifyContent: "center", gap: 20, fontSize: 13 }}>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ color: "#94a3b8", fontWeight: 600 }}>Clientes</div>
+              <div style={{ fontWeight: 800, color: "#7c3aed", fontSize: 20 }}>{clientesHoje}</div>
+              <div style={{ fontSize: 11, color: "#94a3b8" }}>hoje</div>
+            </div>
+            <div style={{ width: 1, background: "#f1f5f9" }} />
+            <div style={{ textAlign: "center" }}>
+              <div style={{ color: "#94a3b8", fontWeight: 600 }}>Clientes</div>
+              <div style={{ fontWeight: 800, color: "#94a3b8", fontSize: 20 }}>{clientesOntem}</div>
+              <div style={{ fontSize: 11, color: "#94a3b8" }}>ontem</div>
+            </div>
+          </div>
+          {varVendas !== null && (
+            <div style={{ textAlign: "center" }}>
+              <Variacao pct={varVendas} />
             </div>
           )}
         </div>
 
-        {/* Gráfico 3: Pizza acumulado do mês */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Acumulado do Mês</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Por forma de pagamento</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
-            <PizzaChart dados={dadosPizza(totMes)} />
-            <Legenda dados={dadosPizza(totMes)} />
-          </div>
-          <div style={{ textAlign: "center", fontSize: 13, color: "#475569" }}>
-            Total: <strong>R$ {somaMes.toFixed(2).replace(".", ",")}</strong> · {qtdMes} venda(s)
-          </div>
-        </div>
-
-      </div>
-
-      {/* Cards de resumo — clientes */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14, marginTop: 8 }}>
-        {[
-          { label: "Clientes Hoje", valor: clientesHoje, cor: "#7c3aed" },
-          { label: "Clientes Ontem", valor: clientesOntem, cor: "#64748b" },
-          { label: "Clientes no Mês", valor: clientesMes, cor: "#0891b2" },
-        ].map((c) => (
-          <div key={c.label} style={{ background: "#fff", borderRadius: 12, padding: "16px 20px", boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderTop: `4px solid ${c.cor}` }}>
-            <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600, marginBottom: 4 }}>{c.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: c.cor }}>{c.valor} atend.</div>
-          </div>
-        ))}
-      </div>
-
-      {/* 3 gráficos de clientes */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
-
-        {/* Clientes hoje — pizza por hora do dia */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Clientes Atendidos Hoje</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Atendimentos no dia</div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "8px 0" }}>
-            <div style={{ fontSize: 48, fontWeight: 900, color: "#7c3aed" }}>{clientesHoje}</div>
-            <div style={{ fontSize: 13, color: "#64748b" }}>atendimentos hoje</div>
-          </div>
-          <PizzaChartClientes dados={[
-            { label: "Hoje", valor: clientesHoje, cor: "#7c3aed" },
-            { label: "Restante do mês", valor: Math.max(0, clientesMes - clientesHoje), cor: "#e2e8f0" },
-          ]} tamanho={160} />
-          <div style={{ textAlign: "center", fontSize: 12, color: "#64748b" }}>
-            {clientesMes > 0 ? `${((clientesHoje / clientesMes) * 100).toFixed(1)}% do total do mês` : ""}
-          </div>
-        </div>
-
-        {/* Hoje vs Ontem — clientes */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Clientes: Hoje vs Ontem</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Comparação de atendimentos</div>
-          <GraficoBarrasClientes hoje={clientesHoje} ontem={clientesOntem} />
-          {clientesOntem > 0 && (
-            <div style={{ textAlign: "center", fontSize: 13, fontWeight: 600, color: clientesHoje >= clientesOntem ? "#7c3aed" : "#ea580c" }}>
-              {clientesHoje >= clientesOntem
-                ? `▲ +${clientesHoje - clientesOntem} acima de ontem`
-                : `▼ -${clientesOntem - clientesHoje} abaixo de ontem`}
+        {/* Pizza mês */}
+        <div style={card}>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Mês por forma de pagamento</div>
+          {dadosPizza(totMes).some(d => d.valor > 0) ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center", padding: "8px 0" }}>
+              <PizzaChart dados={dadosPizza(totMes)} tamanho={160} />
+              <Legenda dados={dadosPizza(totMes)} />
             </div>
+          ) : (
+            <div style={{ textAlign: "center", color: "#94a3b8", padding: 32, fontSize: 14 }}>Sem vendas no mês</div>
           )}
-        </div>
-
-        {/* Acumulado do mês — clientes */}
-        <div style={cardDash}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>Clientes Acumulados no Mês</div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>Total de atendimentos</div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "8px 0" }}>
-            <div style={{ fontSize: 48, fontWeight: 900, color: "#0891b2" }}>{clientesMes}</div>
-            <div style={{ fontSize: 13, color: "#64748b" }}>atendimentos no mês</div>
-          </div>
-          {clientesMes > 0 && clientesHoje > 0 && (() => {
-            const agoraSP = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
-            const diaAtual = agoraSP.getDate();
-            const diasNoMes = new Date(agoraSP.getFullYear(), agoraSP.getMonth() + 1, 0).getDate();
-            const mediaDiaria = Math.round(clientesMes / diaAtual);
-            const projecao = mediaDiaria * diasNoMes;
-            return (
-              <div style={{ textAlign: "center", fontSize: 13, color: "#64748b", marginTop: 4 }}>
-                Média: <strong>{mediaDiaria}/dia</strong> · Projeção: <strong>{projecao}</strong>
-              </div>
-            );
-          })()}
         </div>
 
       </div>
@@ -518,15 +497,9 @@ function DashboardAba({ hoje, ontem, mes, somaHoje, somaOntem, somaMes, clientes
       {/* Dashboard por Operador */}
       {mostrarOperadores && (
         <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={cardDash}>
-            <GraficoOperadores vendas={hoje} titulo="Vendas por Operador — Hoje" />
-          </div>
-          <div style={cardDash}>
-            <GraficoOperadores vendas={ontem} titulo="Vendas por Operador — Ontem" />
-          </div>
-          <div style={cardDash}>
-            <GraficoOperadores vendas={mes} titulo="Vendas por Operador — Mês" />
-          </div>
+          <div style={card}><GraficoOperadores vendas={hoje} titulo="Vendas por Operador — Hoje" /></div>
+          <div style={card}><GraficoOperadores vendas={ontem} titulo="Vendas por Operador — Ontem" /></div>
+          <div style={card}><GraficoOperadores vendas={mes} titulo="Vendas por Operador — Mês" /></div>
         </section>
       )}
     </section>
