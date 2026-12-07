@@ -670,21 +670,7 @@ export default function AdmPage() {
   const [urlDownloadPDV, setUrlDownloadPDV] = useState("https://github.com/jsilvacps/umbrela-gestao/releases/latest");
 
   function abrirCaixaPDV() {
-    let abriu = false;
-    const onBlur = () => { abriu = true; window.removeEventListener("blur", onBlur); };
-    window.addEventListener("blur", onBlur);
-    window.location.href = "umbrelagestao://open";
-    setTimeout(() => {
-      window.removeEventListener("blur", onBlur);
-      if (!abriu) {
-        // Busca URL do instalador mais recente
-        fetch("https://umbrela-gestao.vercel.app/version.json")
-          .then(r => r.json())
-          .then(j => { if (j.download) setUrlDownloadPDV(j.download); })
-          .catch(() => {});
-        setModalDownloadPDV(true);
-      }
-    }, 800);
+    window.open("/pdv", "_blank");
   }
 
   // ── Licenças ────────────────────────────────────────────────────────────────
