@@ -2547,7 +2547,6 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
             )}
           </section>
         )}
-      </div>
 
       {/* Modal: PDV não instalado */}
       {modalDownloadPDV && (
