@@ -2552,7 +2552,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                 { tecla: "F11", texto: sincronizando ? "Sincronizando..." : "Sincronizar", feat: null, onClick: sincronizarAgora },
                 { tecla: "F12", texto: "Licença/Ativar", feat: null, onClick: () => { setModalLicenca(true); setTimeout(() => refChaveInput.current?.focus(), 80); } },
                 { tecla: "Esc", texto: "Fechar janela", feat: null, onClick: () => window.close() },
-              ].filter(b => b.feat === null || feat(b.feat)).map(b => (
+              ].filter(b => b.feat === null || feat(b.feat as Parameters<typeof feat>[0])).map(b => (
                 <button key={b.tecla} type="button" onClick={b.onClick}
                   style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,255,255,.07)", border: "none", borderRadius: 7, padding: "4px 10px", color: "#e2e8f0", cursor: "pointer", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}>
                   <span style={{ background: "rgba(255,255,255,.18)", borderRadius: 4, fontSize: 10, fontWeight: 800, padding: "1px 5px", color: "#fff" }}>{b.tecla}</span>
