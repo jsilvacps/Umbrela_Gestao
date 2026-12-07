@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import HeaderUmbrela from "@/components/HeaderUmbrela";
 import { supabase, db, isConfigurado, getEmpresaId } from "@/lib/supabaseClient";
@@ -350,156 +350,123 @@ function DashboardAba({ hoje, ontem, mes, somaHoje, somaOntem, somaMes, clientes
   const mediaDiaria = diaAtual > 0 && somaMes > 0 ? somaMes / diaAtual : 0;
   const projecaoMes = mediaDiaria * diasNoMes;
 
-  const card: React.CSSProperties = { background: "#fff", borderRadius: 18, padding: 22, boxShadow: "0 1px 8px rgba(15,23,42,.07)", display: "flex", flexDirection: "column", gap: 12 };
-
-  function Variacao({ pct }: { pct: number | null }) {
-    if (pct === null) return null;
-    const positivo = pct >= 0;
-    return (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 20, background: positivo ? "#dcfce7" : "#fee2e2", color: positivo ? "#15803d" : "#b91c1c" }}>
-        {positivo ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}% vs ontem
-      </span>
-    );
-  }
+  const [pgtoFiltro, setPgtoFiltro] = React.useState<"hoje" | "mes">("hoje");
+  const cardStyle: React.CSSProperties = { background: "#fff", borderRadius: 16, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,.06)", border: "1px solid #edf0eb" };
 
   if (carregando) return (
     <div style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 15 }}>
-      <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
-      Carregando dados...
+      <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>Carregando dados...
     </div>
   );
 
-  return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 20, padding: "4px 0" }}>
+  const kpis = [
+    { icon: "🛒", label: "Vendas de hoje",  valor: `R$ ${somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2})}`,  cor: "#16a34a" },
+    { icon: "📅", label: "Vendas de ontem", valor: `R$ ${somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2})}`, cor: "#16a34a" },
+    { icon: "📅", label: "Vendas no mês",   valor: `R$ ${somaMes.toLocaleString("pt-BR",{minimumFractionDigits:2})}`,   cor: "#16a34a" },
+    { icon: "👥", label: "Clientes hoje",   valor: `${clientesHoje} atendimentos`,                                       cor: "#16a34a" },
+  ];
 
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-        <div>
-          <div style={{ fontWeight: 900, fontSize: 22, color: "#0f172a" }}>Dashboard</div>
-          <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 2 }}>Visão geral do seu negócio</div>
-        </div>
-        <button onClick={onAtualizar} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 18px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 13, color: "#475569" }}>
+  const totPgto = pgtoFiltro === "hoje" ? totHoje : totMes;
+
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+
+      {/* Título */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Visão geral</div>
+        <button onClick={onAtualizar} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#fff", cursor: "pointer", fontWeight: 700, fontSize: 13, color: "#475569" }}>
           🔄 Atualizar
         </button>
       </div>
 
-      {/* KPIs principais — linha 1 */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
-
-        {/* Vendas hoje */}
-        <div style={{ ...card, borderLeft: "4px solid #16a34a" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas Hoje</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
-            R$ {somaHoje.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+      {/* 4 KPIs */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
+        {kpis.map((k) => (
+          <div key={k.label} style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#f0fdf4", display: "grid", placeItems: "center", fontSize: 20, flexShrink: 0 }}>
+              {k.icon}
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: "#6b7280", fontWeight: 500 }}>{k.label}</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: k.cor, lineHeight: 1.2 }}>{k.valor}</div>
+            </div>
           </div>
-          <Variacao pct={varVendas} />
-          {ticketHoje > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Ticket médio: <strong style={{ color: "#475569" }}>R$ {ticketHoje.toFixed(2).replace(".", ",")}</strong></div>}
+        ))}
+      </div>
+
+      {/* Gráficos */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
+
+        {/* Vendas por forma de pagamento com toggle */}
+        <div style={cardStyle}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Vendas por forma de pagamento</div>
+            <div style={{ display: "flex", background: "#f3f4f6", borderRadius: 8, padding: 2 }}>
+              <button onClick={() => setPgtoFiltro("hoje")} style={{ padding: "5px 14px", borderRadius: 6, border: "none", background: pgtoFiltro === "hoje" ? "#16a34a" : "transparent", color: pgtoFiltro === "hoje" ? "#fff" : "#6b7280", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Hoje</button>
+              <button onClick={() => setPgtoFiltro("mes")} style={{ padding: "5px 14px", borderRadius: 6, border: "none", background: pgtoFiltro === "mes" ? "#16a34a" : "transparent", color: pgtoFiltro === "mes" ? "#fff" : "#6b7280", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Mês</button>
+            </div>
+          </div>
+          {dadosPizza(totPgto).some(d => d.valor > 0) ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
+              <PizzaChart dados={dadosPizza(totPgto)} tamanho={150} />
+              <Legenda dados={dadosPizza(totPgto)} />
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: 32, color: "#9ca3af" }}>
+              <div style={{ fontSize: 36, marginBottom: 8 }}>🧾</div>
+              Sem vendas registradas
+            </div>
+          )}
         </div>
 
-        {/* Vendas ontem */}
-        <div style={{ ...card, borderLeft: "4px solid #94a3b8" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas Ontem</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
-            R$ {somaOntem.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+        {/* Hoje × Ontem */}
+        <div style={cardStyle}>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a", marginBottom: 16 }}>Hoje × ontem</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0 }}>
+            <div style={{ flex: 1, textAlign: "center", padding: "20px 0" }}>
+              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>
+              <div style={{ fontSize: 13, color: "#6b7280", marginTop: 6 }}>Hoje</div>
+            </div>
+            <div style={{ width: 1, height: 80, background: "#e5e7eb" }} />
+            <div style={{ flex: 1, textAlign: "center", padding: "20px 0" }}>
+              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>
+              <div style={{ fontSize: 13, color: "#6b7280", marginTop: 6 }}>Ontem</div>
+            </div>
           </div>
-          <div style={{ fontSize: 12, color: "#94a3b8" }}>{clientesOntem} atendimento(s)</div>
-        </div>
-
-        {/* Vendas mês */}
-        <div style={{ ...card, borderLeft: "4px solid #2563eb" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Vendas no Mês</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>
-            R$ {somaMes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-          </div>
-          {projecaoMes > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Projeção: <strong style={{ color: "#2563eb" }}>R$ {projecaoMes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong></div>}
+          {somaOntem > 0 && (
+            <div style={{ textAlign: "center", marginTop: 8 }}>
+              {(() => { const pct = ((somaHoje - somaOntem)/somaOntem)*100; const pos = pct >= 0;
+                return <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 20, background: pos ? "#dcfce7" : "#fee2e2", color: pos ? "#15803d" : "#b91c1c" }}>{pos ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}% vs ontem</span>;
+              })()}
+            </div>
+          )}
         </div>
 
       </div>
 
-      {/* KPIs clientes — linha 2 */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
-
-        <div style={{ ...card, borderLeft: "4px solid #7c3aed" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes Hoje</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesHoje}</div>
-          <Variacao pct={varClientes} />
-        </div>
-
-        <div style={{ ...card, borderLeft: "4px solid #94a3b8" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes Ontem</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesOntem}</div>
-          <div style={{ fontSize: 12, color: "#94a3b8" }}>atendimentos</div>
-        </div>
-
-        <div style={{ ...card, borderLeft: "4px solid #0891b2" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Clientes no Mês</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", lineHeight: 1 }}>{clientesMes}</div>
-          {clientesMes > 0 && diaAtual > 0 && <div style={{ fontSize: 12, color: "#94a3b8" }}>Média: <strong style={{ color: "#0891b2" }}>{Math.round(clientesMes / diaAtual)}/dia</strong></div>}
-        </div>
-
-      </div>
-
-      {/* Gráficos lado a lado */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
-
-        {/* Pizza hoje */}
-        <div style={card}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Hoje por forma de pagamento</div>
-          {dadosPizza(totHoje).some(d => d.valor > 0) ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center", padding: "8px 0" }}>
-              <PizzaChart dados={dadosPizza(totHoje)} tamanho={160} />
-              <Legenda dados={dadosPizza(totHoje)} />
+      {/* Clientes atendidos */}
+      <div style={{ ...cardStyle }}>
+        <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a", marginBottom: 16 }}>Clientes atendidos</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
+          {[
+            { label: "Hoje", valor: clientesHoje },
+            { label: "Ontem", valor: clientesOntem },
+            { label: "No mês", valor: clientesMes },
+          ].map((c, i) => (
+            <div key={c.label} style={{ textAlign: "center", padding: "12px 0", borderRight: i < 2 ? "1px solid #e5e7eb" : "none" }}>
+              <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 6 }}>{c.label}</div>
+              <div style={{ fontSize: 36, fontWeight: 900, color: "#16a34a" }}>{c.valor}</div>
             </div>
-          ) : (
-            <div style={{ textAlign: "center", color: "#94a3b8", padding: 32, fontSize: 14 }}>Sem vendas hoje</div>
-          )}
+          ))}
         </div>
-
-        {/* Comparação hoje vs ontem */}
-        <div style={card}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Hoje vs Ontem</div>
-          <GraficoBarras hoje={somaHoje} ontem={somaOntem} />
-          <div style={{ display: "flex", justifyContent: "center", gap: 20, fontSize: 13 }}>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ color: "#94a3b8", fontWeight: 600 }}>Clientes</div>
-              <div style={{ fontWeight: 800, color: "#7c3aed", fontSize: 20 }}>{clientesHoje}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>hoje</div>
-            </div>
-            <div style={{ width: 1, background: "#f1f5f9" }} />
-            <div style={{ textAlign: "center" }}>
-              <div style={{ color: "#94a3b8", fontWeight: 600 }}>Clientes</div>
-              <div style={{ fontWeight: 800, color: "#94a3b8", fontSize: 20 }}>{clientesOntem}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>ontem</div>
-            </div>
-          </div>
-          {varVendas !== null && (
-            <div style={{ textAlign: "center" }}>
-              <Variacao pct={varVendas} />
-            </div>
-          )}
-        </div>
-
-        {/* Pizza mês */}
-        <div style={card}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Mês por forma de pagamento</div>
-          {dadosPizza(totMes).some(d => d.valor > 0) ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", justifyContent: "center", padding: "8px 0" }}>
-              <PizzaChart dados={dadosPizza(totMes)} tamanho={160} />
-              <Legenda dados={dadosPizza(totMes)} />
-            </div>
-          ) : (
-            <div style={{ textAlign: "center", color: "#94a3b8", padding: 32, fontSize: 14 }}>Sem vendas no mês</div>
-          )}
-        </div>
-
       </div>
 
       {/* Dashboard por Operador */}
       {mostrarOperadores && (
         <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={card}><GraficoOperadores vendas={hoje} titulo="Vendas por Operador — Hoje" /></div>
-          <div style={card}><GraficoOperadores vendas={ontem} titulo="Vendas por Operador — Ontem" /></div>
-          <div style={card}><GraficoOperadores vendas={mes} titulo="Vendas por Operador — Mês" /></div>
+          <div style={cardStyle}><GraficoOperadores vendas={hoje} titulo="Vendas por Operador — Hoje" /></div>
+          <div style={cardStyle}><GraficoOperadores vendas={ontem} titulo="Vendas por Operador — Ontem" /></div>
+          <div style={cardStyle}><GraficoOperadores vendas={mes} titulo="Vendas por Operador — Mês" /></div>
         </section>
       )}
     </section>
@@ -1527,78 +1494,98 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
     );
   }
 
-  return (
-    <main style={{ minHeight: "100vh", background: "#f3f5f7", padding: isMobile ? 8 : 12, overflowX: "hidden" }}>
-      <div style={{ maxWidth: 1460, margin: "0 auto" }}>
-        <HeaderUmbrela />
+  // ── Sidebar nav item ──────────────────────────────────────────────────────
+  function SideNavItem({ icon, label, active, onClick }: { icon: string; label: string; active?: boolean; onClick: () => void }) {
+    return (
+      <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "9px 14px", borderRadius: 10, border: "none", background: active ? "#edfdf0" : "transparent", color: active ? "#15803d" : "#4b5563", fontWeight: active ? 700 : 500, fontSize: 14, cursor: "pointer", textAlign: "left" }}>
+        <span style={{ fontSize: 16, width: 20, textAlign: "center" }}>{icon}</span>
+        {label}
+      </button>
+    );
+  }
 
-        <section style={{ ...card, padding: isMobile ? 12 : 22, marginBottom: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
-            <div>
-              <div style={{ ...title, fontSize: isMobile ? 18 : 22 }}>ADM</div>
-              {!isMobile && <div style={subtitle}>Configurações completas do sistema.</div>}
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <button onClick={abrirCaixaPDV} style={{ padding: isMobile ? "10px 12px" : "9px 20px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: isMobile ? 13 : 14, cursor: "pointer" }}>
-                🖥️ {isMobile ? "PDV" : "Abrir Caixa (PDV)"}
-              </button>
-              <button onClick={sair} style={{ ...lightButton, fontSize: isMobile ? 13 : 16, height: isMobile ? 38 : 42, padding: isMobile ? "0 12px" : "0 20px" }}>Sair</button>
-            </div>
+  function SideGroupLabel({ label }: { label: string }) {
+    return <div style={{ fontSize: 10, fontWeight: 800, color: "#9ca3af", letterSpacing: "0.8px", padding: "14px 14px 4px", textTransform: "uppercase" }}>{label}</div>;
+  }
+
+  return (
+    <main style={{ minHeight: "100vh", display: "flex", background: "#f5f7f5" }}>
+
+      {/* ── Sidebar ── */}
+      {!isMobile && (
+        <aside style={{ width: 220, minHeight: "100vh", background: "#fff", borderRight: "1px solid #e8edf0", display: "flex", flexDirection: "column", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
+          {/* Logo */}
+          <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid #f0f4f0" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={empresa.logo_url || "/logo.png"} alt="Logo" style={{ height: 36, objectFit: "contain", maxWidth: "100%" }} />
           </div>
 
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingBottom: 4 }}>
+          <nav style={{ flex: 1, padding: "10px 8px", display: "flex", flexDirection: "column" }}>
+            {feat("adm_relatorios") && <SideNavItem icon="🏠" label="Visão geral" active={aba === "dashboard"} onClick={() => setAba("dashboard")} />}
+
+            <SideGroupLabel label="Operação" />
+            {feat("adm_produtos") && <SideNavItem icon="📦" label="Produtos" active={false} onClick={() => router.push("/produtos")} />}
+            {feat("adm_clientes") && <SideNavItem icon="👥" label="Clientes" active={false} onClick={() => router.push("/clientes")} />}
+            {feat("adm_relatorios") && <SideNavItem icon="📊" label="Relatórios" active={aba === "relatorios"} onClick={() => setAba("relatorios")} />}
+
+            <SideGroupLabel label="Configurações" />
+            {feat("adm_config") && <SideNavItem icon="🏢" label="Empresa" active={aba === "config"} onClick={() => setAba("config")} />}
+            {feat("adm_operadores") && <SideNavItem icon="👤" label="Operadores" active={aba === "operadores"} onClick={() => setAba("operadores")} />}
+            {feat("adm_config") && <SideNavItem icon="🔒" label="Senhas" active={aba === "senhas"} onClick={() => setAba("senhas")} />}
+
+            <SideGroupLabel label="Vendas e Fiscal" />
+            {feat("adm_config") && <SideNavItem icon="🖨️" label="Cupom" active={aba === "cupom"} onClick={() => setAba("cupom")} />}
+            {feat("emitir_nfce") && <SideNavItem icon="🧾" label="NFC-e" active={aba === "nfce"} onClick={() => setAba("nfce")} />}
+            {(feat("maquininha_mp") || feat("maquininha_stone")) && <SideNavItem icon="💳" label="Maquininha" active={aba === "maquininha"} onClick={() => setAba("maquininha")} />}
+            {feat("adm_etiquetas") && <SideNavItem icon="🏷️" label="Etiquetas" active={aba === "etiquetas"} onClick={() => setAba("etiquetas")} />}
+            {isDev && <SideNavItem icon="🔑" label="Licenças" active={aba === "licencas"} onClick={() => setAba("licencas")} />}
+
+            <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid #f0f4f0" }}>
+              {feat("adm_acesso") && <SideNavItem icon="🆘" label="Suporte" active={aba === "suporte"} onClick={() => setAba("suporte")} />}
+              <SideNavItem icon="→" label="Sair" active={false} onClick={sair} />
+            </div>
+          </nav>
+        </aside>
+      )}
+
+      {/* ── Main area ── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+
+        {/* Top header */}
+        <header style={{ background: "#fff", borderBottom: "1px solid #e8edf0", padding: isMobile ? "12px 14px" : "14px 28px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {isMobile && empresa.logo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={empresa.logo_url} alt="Logo" style={{ height: 28, objectFit: "contain" }} />
+            )}
+            <span style={{ fontWeight: 700, fontSize: isMobile ? 15 : 17, color: "#1a2e1a" }}>{empresa.nome_fantasia || "Empresa"}</span>
+            {isDev && <span style={{ background: "#fef3c7", color: "#92400e", fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 20 }}>TESTE</span>}
+          </div>
+          <button onClick={abrirCaixaPDV} style={{ display: "flex", alignItems: "center", gap: 7, padding: isMobile ? "9px 14px" : "10px 22px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: isMobile ? 13 : 15, cursor: "pointer" }}>
+            🖥️ Abrir Caixa (PDV)
+          </button>
+        </header>
+
+        {/* Mobile nav */}
+        {isMobile && (
+          <div style={{ background: "#fff", borderBottom: "1px solid #e8edf0", padding: "10px 10px 0", display: "flex", gap: 6, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
             {[
-              ["dashboard",  "📈 Dashboard",   "adm_relatorios"],
-              ["config",    "⚙️ Empresa",    "adm_config"],
-              ["cupom",     "🖨️ Cupom",       "adm_config"],
-              ["operadores","👤 Operadores",  "adm_operadores"],
-              ["relatorios","📊 Relatórios",  "adm_relatorios"],
-              ["etiquetas", "🏷️ Etiquetas",   "adm_etiquetas"],
-              ["senhas",    "🔒 Senhas",      "adm_config"],
-              ["suporte",   "🆘 Suporte",     "adm_acesso"],
-              ...(isDev ? [["licencas", "🔑 Licenças", "adm_acesso"]] : []),
-            ].filter(([, , flagKey]) => feat(flagKey as FeatureKey))
-             .map(([key, labelText]) => (
-              <button key={key} onClick={() => setAba(key)} style={{ ...tabBtn, padding: isMobile ? "8px 12px" : "12px 18px", fontSize: isMobile ? 13 : 15, background: aba === key ? "#1fb14e" : "#fff", color: aba === key ? "#fff" : "#223042", whiteSpace: "nowrap", flexShrink: 0 }}>
-                {labelText}
+              ["dashboard","🏠","adm_relatorios"], ["config","🏢","adm_config"], ["cupom","🖨️","adm_config"],
+              ["operadores","👤","adm_operadores"], ["relatorios","📊","adm_relatorios"],
+              ["etiquetas","🏷️","adm_etiquetas"], ["senhas","🔒","adm_config"], ["suporte","🆘","adm_acesso"],
+            ].filter(([,,f]) => feat(f as FeatureKey)).map(([key, icon]) => (
+              <button key={key} onClick={() => setAba(key)} style={{ padding: "8px 14px", borderRadius: "10px 10px 0 0", border: "none", background: aba === key ? "#16a34a" : "transparent", color: aba === key ? "#fff" : "#6b7280", fontWeight: 700, fontSize: 20, cursor: "pointer", flexShrink: 0 }}>
+                {icon}
               </button>
             ))}
-            {feat("adm_produtos") && (
-              <button
-                onClick={() => router.push("/produtos")}
-                style={{ ...tabBtn, padding: isMobile ? "8px 12px" : "12px 18px", fontSize: isMobile ? 13 : 15, background: "#fff", color: "#223042", whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                📦 Produtos
-              </button>
-            )}
-            {feat("adm_clientes") && (
-              <button
-                onClick={() => router.push("/clientes")}
-                style={{ ...tabBtn, padding: isMobile ? "8px 12px" : "12px 18px", fontSize: isMobile ? 13 : 15, background: "#fff", color: "#223042", whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                👥 Clientes
-              </button>
-            )}
-            {feat("emitir_nfce") && (
-              <button
-                onClick={() => setAba("nfce")}
-                style={{ ...tabBtn, padding: isMobile ? "8px 12px" : "12px 18px", fontSize: isMobile ? 13 : 15, background: aba === "nfce" ? "#1fb14e" : "#fff", color: aba === "nfce" ? "#fff" : "#223042", whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                🧾 NFC-e
-              </button>
-            )}
-            {(feat("maquininha_mp") || feat("maquininha_stone")) && (
-              <button
-                onClick={() => setAba("maquininha")}
-                style={{ ...tabBtn, padding: isMobile ? "8px 12px" : "12px 18px", fontSize: isMobile ? 13 : 15, background: aba === "maquininha" ? "#1fb14e" : "#fff", color: aba === "maquininha" ? "#fff" : "#223042", whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                💳 Maquininha
-              </button>
-            )}
+            {feat("adm_produtos") && <button onClick={() => router.push("/produtos")} style={{ padding: "8px 14px", borderRadius: "10px 10px 0 0", border: "none", background: "transparent", color: "#6b7280", fontWeight: 700, fontSize: 20, cursor: "pointer", flexShrink: 0 }}>📦</button>}
+            {feat("adm_clientes") && <button onClick={() => router.push("/clientes")} style={{ padding: "8px 14px", borderRadius: "10px 10px 0 0", border: "none", background: "transparent", color: "#6b7280", fontWeight: 700, fontSize: 20, cursor: "pointer", flexShrink: 0 }}>👥</button>}
           </div>
-        </section>
+        )}
 
-        {msg ? <div style={msgBox}>{msg}</div> : null}
+        {/* Page content */}
+        <div style={{ flex: 1, padding: isMobile ? 12 : 24, overflowX: "hidden" }}>
+          {msg ? <div style={msgBox}>{msg}</div> : null}
 
         {aba === "config" && (
           <section style={card}>
@@ -2826,11 +2813,12 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
         </section>
       )}
 
-      {/* Rodapé com versão */}
-      <div style={{ textAlign: "center", color: "#475569", fontSize: 12, paddingTop: 24, paddingBottom: 8, lineHeight: 1.7 }}>
-        Umbrela Gestão · v{process.env.NEXT_PUBLIC_APP_VERSION || "—"}<br/>
-        Desenvolvido por Jean Silva
-      </div>
+          {/* Rodapé com versão */}
+          <div style={{ textAlign: "center", color: "#9ca3af", fontSize: 11, paddingTop: 24, paddingBottom: 8 }}>
+            Umbrela Gestão · v{process.env.NEXT_PUBLIC_APP_VERSION || "—"}
+          </div>
+        </div>{/* fim page content */}
+      </div>{/* fim main area */}
     </main>
   );
 }
