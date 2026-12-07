@@ -2562,7 +2562,6 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
             </div>
           </section>
         </div>
-      </main>
 
       {/* ══════════ MODAL VENDAS PENDENTES ══════════ */}
       {modalPendentes && (
