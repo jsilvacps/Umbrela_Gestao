@@ -1524,8 +1524,8 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
             {feat("adm_relatorios") && <SideNavItem icon="🏠" label="Visão geral" active={aba === "dashboard"} onClick={() => setAba("dashboard")} />}
 
             <SideGroupLabel label="Operação" />
-            {feat("adm_produtos") && <SideNavItem icon="📦" label="Produtos" active={false} onClick={() => router.push("/produtos")} />}
-            {feat("adm_clientes") && <SideNavItem icon="👥" label="Clientes" active={false} onClick={() => router.push("/clientes")} />}
+            {feat("adm_produtos") && <SideNavItem icon="📦" label="Produtos" active={aba === "produtos"} onClick={() => setAba("produtos")} />}
+            {feat("adm_clientes") && <SideNavItem icon="👥" label="Clientes" active={aba === "clientes"} onClick={() => setAba("clientes")} />}
             {feat("adm_relatorios") && <SideNavItem icon="📊" label="Relatórios" active={aba === "relatorios"} onClick={() => setAba("relatorios")} />}
 
             <SideGroupLabel label="Configurações" />
@@ -1588,8 +1588,9 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
           {msg ? <div style={msgBox}>{msg}</div> : null}
 
         {aba === "config" && (
-          <section style={card}>
-            <div style={title}>Configuração da empresa</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Configuração da empresa</div>
+            <div style={card}>
             <div style={subtitle}>Nome exibido no sistema e logo do estabelecimento.</div>
             <form onSubmit={salvarEmpresa}>
               <div style={{ ...grid2, gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0,1fr))" }}>
@@ -1671,12 +1672,14 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 )}
               </div>
             </div>
+            </div>
           </section>
         )}
 
         {aba === "cupom" && (
-          <section style={card}>
-            <div style={title}>🖨️ Cupom Fiscal</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>🖨️ Cupom Fiscal</div>
+            <div style={card}>
             <div style={subtitle}>Configure o modelo do cupom impresso no PDV.</div>
 
             <form onSubmit={salvarEmpresa}>
@@ -1768,12 +1771,14 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
 
               <button type="submit" style={{ ...saveButton, marginTop: 20 }}>Salvar configuração do cupom</button>
             </form>
+            </div>
           </section>
         )}
 
         {aba === "operadores" && (
-          <section style={card}>
-            <div style={title}>Operadores</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Operadores</div>
+            <div style={card}>
             <div style={subtitle}>Cadastro de usuários e bloqueio/desbloqueio.</div>
 
             <div style={{ ...contentGrid, gridTemplateColumns: isMobile ? "1fr" : "clamp(280px, 40%, 420px) 1fr" }}>
@@ -1867,18 +1872,20 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 </div>
               </div>
             </div>
+            </div>
           </section>
         )}
 
         {aba === "relatorios" && (
-          <section style={card}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div style={title}>Relatórios</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Relatórios</div>
               <button onClick={imprimirRelatorioAdm}
                 style={{ height: 36, padding: "0 16px", background: "#0f766e", color: "#fff", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
                 🖨️ Imprimir / PDF
               </button>
             </div>
+            <div style={card}>
 
             {/* Sub-abas */}
             <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
@@ -2142,14 +2149,15 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 </div>
               );
             })()}
+            </div>
           </section>
         )}
 
         {aba === "etiquetas" && (
-          <section style={card}>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div style={title}>🏷️ Etiquetas de Preço</div>
+                <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>🏷️ Etiquetas de Preço</div>
                 <div style={subtitle}>Selecione os produtos e imprima todas as etiquetas de uma vez.</div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -2263,8 +2271,9 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
         )}
 
         {aba === "senhas" && (
-          <section style={card}>
-            <div style={title}>Senhas operacionais</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Senhas operacionais</div>
+            <div style={card}>
             <div style={subtitle}>Centralize aqui todas as senhas do sistema.</div>
 
             <form onSubmit={salvarSenhas}>
@@ -2334,12 +2343,14 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 )}
               </div>
             )}
+            </div>
           </section>
         )}
 
         {aba === "suporte" && (
-          <section style={card}>
-            <div style={title}>🆘 Suporte</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>🆘 Suporte</div>
+            <div style={card}>
             <div style={subtitle}>Preencha o formulário e nossa equipe responderá em breve.</div>
 
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 28, alignItems: "start" }}>
@@ -2455,12 +2466,14 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 </div>
               </div>
             </div>
+            </div>
           </section>
         )}
 
         {aba === "licencas" && (
-          <section style={card}>
-            <div style={title}>🔑 Gerenciar Licenças</div>
+          <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>🔑 Gerenciar Licenças</div>
+            <div style={card}>
             <div style={subtitle}>Gere chaves de acesso para seus clientes. A validade de 5 anos começa na primeira ativação.</div>
 
             {/* Formulário para gerar novas chaves */}
@@ -2545,6 +2558,7 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
                 })}
               </div>
             )}
+            </div>
           </section>
         )}
 
@@ -2579,10 +2593,31 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
         <DashboardAba hoje={dashHoje} ontem={dashOntem} mes={dashMes} somaHoje={dashSomaHoje} somaOntem={dashSomaOntem} somaMes={dashSomaMes} clientesHoje={dashClientesHoje} clientesOntem={dashClientesOntem} clientesMes={dashClientesMes} carregando={dashCarregando} onAtualizar={carregarDashboard} mostrarOperadores={feat("dashboard_operadores")} />
       )}
 
+      {/* ── Aba Produtos (iframe) ── */}
+      {aba === "produtos" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 0, height: "calc(100vh - 120px)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Produtos</div>
+          </div>
+          <iframe src="/produtos" style={{ flex: 1, border: "none", borderRadius: 16, background: "#fff", minHeight: 500 }} />
+        </section>
+      )}
+
+      {/* ── Aba Clientes (iframe) ── */}
+      {aba === "clientes" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 0, height: "calc(100vh - 120px)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>Clientes</div>
+          </div>
+          <iframe src="/clientes" style={{ flex: 1, border: "none", borderRadius: 16, background: "#fff", minHeight: 500 }} />
+        </section>
+      )}
+
       {/* ── Aba NFC-e ── */}
       {aba === "nfce" && (
-        <section style={card}>
-          <div style={title}>🧾 Configuração NFC-e</div>
+        <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>🧾 Configuração NFC-e</div>
+          <div style={card}>
           <div style={subtitle}>Configure sua conta de emissão de NFC-e. Cada nota emitida é cobrada diretamente pelo provedor escolhido.</div>
 
           {nfceMsg && <div style={{ padding: "10px 14px", borderRadius: 8, background: nfceMsg.startsWith("✅") ? "#f0fdf4" : nfceMsg.startsWith("⏳") ? "#f0f9ff" : "#fef2f2", color: nfceMsg.startsWith("✅") ? "#166534" : nfceMsg.startsWith("⏳") ? "#0369a1" : "#991b1b", fontWeight: 600, fontSize: 14 }}>{nfceMsg}</div>}
@@ -2700,12 +2735,14 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
               </div>
             </div>
           )}
+          </div>
         </section>
       )}
 
       {aba === "maquininha" && (
-        <section style={card}>
-          <div style={title}>💳 Maquininha</div>
+        <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ fontWeight: 900, fontSize: 24, color: "#0f172a" }}>💳 Maquininha</div>
+          <div style={card}>
           <div style={subtitle}>Configure a integração com a maquininha para enviar cobranças automaticamente ao finalizar com cartão.</div>
 
           {maqMsg && (
@@ -2809,6 +2846,7 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
               {maqSalvando ? "Salvando..." : "💾 Salvar configuração"}
             </button>
           </form>
+          </div>
         </section>
       )}
 
