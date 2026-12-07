@@ -2058,68 +2058,56 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
   /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
-    <main
-      style={{
-        height: "100vh",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        background: "linear-gradient(180deg, #f0f4f8 0%, #e8eef5 100%)",
-        color: "#0f172a",
-        padding: "6px 10px 8px",
-        fontFamily: "Segoe UI, Arial, sans-serif",
-        boxSizing: "border-box",
-      }}
-    >
-      <div style={{ maxWidth: 1580, margin: "0 auto", width: "100%", flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2px 0 6px", flexShrink: 0 }}>
-          <div style={{ width: 180, display: "flex", alignItems: "center", gap: 8 }}>
-            <button
-              onClick={() => {
-                const base = window.location.origin;
-                window.open(`${base}/adm`, "_blank", "width=1280,height=800");
-              }}
-              title="Abrir painel ADM"
-              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", fontSize: 13, fontWeight: 700, padding: "5px 14px", cursor: "pointer", letterSpacing: 1, display: "flex", alignItems: "center", gap: 6 }}
-            >
-              ⚙️ ADM
-            </button>
-            <button
-              onClick={async () => {
-                setLoadingTrocarOp(true);
-                const { data } = await db("operadores").select("id, nome, username").eq("blocked", false);
-                setSenhasTrocarOp((data || []) as { id: string; nome: string; username: string }[]);
-                setLoadingTrocarOp(false);
-                setModalTrocarOp(true);
-              }}
-              title="Trocar operador"
-              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", fontSize: 13, fontWeight: 700, padding: "5px 10px", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
-            >
-              👤 {nomeOperador}
-            </button>
-          </div>
-          <div style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, color: "#94a3b8", fontWeight: 300 }}>
-            FRENTE DE CAIXA
-          </div>
-          <div style={{ width: 180, display: "flex", justifyContent: "flex-end" }}>
-            <Relogio />
-          </div>
-        </div>
+    <main style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(300px, 380px) minmax(480px, 1fr) 230px",
-            gap: 10,
-            alignItems: "stretch",
-            flex: 1,
-            minHeight: 0,
-          }}
-        >
+      {/* ── Header verde escuro ── */}
+      <header style={{ background: "#15803d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 56, flexShrink: 0, gap: 16 }}>
+        {/* Logo + nome empresa */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 220 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoSrc || "/logo.svg"} alt="Logo" style={{ height: 36, maxWidth: 90, objectFit: "contain", background: "rgba(255,255,255,.9)", borderRadius: 6, padding: "2px 5px" }} />
+          <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: 0.2, whiteSpace: "nowrap" }}>{cupomCfg.nome || "Umbrela Gestão"}</span>
+        </div>
+        {/* Título central */}
+        <div style={{ flex: 1, textAlign: "center", fontWeight: 300, fontSize: 19, letterSpacing: 7, opacity: 0.8, textTransform: "uppercase" }}>
+          Frente de caixa
+        </div>
+        {/* Indicadores direita */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 220, justifyContent: "flex-end" }}>
+          {/* Online/offline */}
+          <div
+            onClick={async () => { const lista = await getPendingVendas(); setListaVendasPendentes(lista); setModalPendentes(true); }}
+            style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,255,255,.15)", borderRadius: 999, padding: "4px 12px", fontSize: 12, fontWeight: 700, cursor: pendingCount > 0 ? "pointer" : "default" }}>
+            <span style={{ fontSize: 9 }}>{isOnline ? "🟢" : "🔴"}</span>
+            <span>{sincronizando ? "Sincronizando" : isOnline ? "Online" : "Offline"}</span>
+            {pendingCount > 0 && (
+              <span style={{ background: "#ef4444", color: "#fff", borderRadius: 999, padding: "1px 7px", fontSize: 10, fontWeight: 900 }}>{pendingCount}</span>
+            )}
+          </div>
+          {/* Operador */}
+          <button
+            onClick={async () => { setLoadingTrocarOp(true); const { data } = await db("operadores").select("id, nome, username").eq("blocked", false); setSenhasTrocarOp((data || []) as { id: string; nome: string; username: string }[]); setLoadingTrocarOp(false); setModalTrocarOp(true); }}
+            style={{ background: "rgba(255,255,255,.15)", border: "none", borderRadius: 999, padding: "4px 14px", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>
+            👤 {nomeOperador}
+          </button>
+          {/* Relógio compacto */}
+          <Relogio />
+          {/* ADM */}
+          <button
+            onClick={() => { const base = window.location.origin; window.open(`${base}/adm`, "_blank", "width=1280,height=800"); }}
+            style={{ background: "rgba(255,255,255,.2)", border: "1.5px solid rgba(255,255,255,.4)", borderRadius: 8, color: "#fff", fontWeight: 800, fontSize: 13, padding: "5px 14px", cursor: "pointer", letterSpacing: 1 }}>
+            ADM
+          </button>
+        </div>
+      </header>
+
+      {/* ── Grid 2 colunas ── */}
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(300px,370px) 1fr", minHeight: 0, overflow: "hidden" }}>
           {/* ── Coluna esquerda: entrada ── */}
-          <section style={colPanel}>
+          <section style={{ ...colPanel, borderRadius: 0, border: "none", borderRight: "1px solid #e2e8f0", overflowY: "auto" }}>
+            <div style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #f1f5f9" }}>Adicionar produto</div>
             <form onSubmit={adicionarItem} style={{ flexShrink: 0 }}>
-              <Campo label="① Produto — código, EAN ou nome  (F2)">
+              <Campo label="🔲  Bipe o código ou digite o nome">
                 <div style={{ position: "relative" }}>
                   <input
                     ref={refCodigo}
@@ -2130,6 +2118,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     autoComplete="off"
                     style={inputGrande}
                   />
+                  <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "#16a34a", color: "#fff", borderRadius: 5, fontSize: 11, fontWeight: 800, padding: "2px 7px" }}>F2</span>
                   {sugestoes.length > 0 && (
                     <div style={{
                       position: "absolute",
@@ -2175,7 +2164,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                 </div>
               </Campo>
 
-              <Campo label="② Peso / Quantidade">
+              <Campo label="Peso / quantidade">
                 <input
                   ref={refQtd}
                   style={{ ...inputGrande, textAlign: "right", fontSize: 22, fontWeight: 700 }}
@@ -2188,7 +2177,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                 />
               </Campo>
 
-              <Campo label="③ Valor unitário (preenchido automático)">
+              <Campo label="Valor unitário (preenchido automático)">
                 <input
                   ref={refPrecoUnit}
                   style={{ ...inputGrande, textAlign: "right", fontSize: 20, fontWeight: 800 }}
@@ -2199,7 +2188,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                 />
               </Campo>
 
-              <Campo label="Preço total">
+              <Campo label="Total do item">
                 <div
                   style={{
                     ...inputGrande,
@@ -2243,54 +2232,23 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
               </div>
             ) : null}
 
-            <div
-              style={{
-                marginTop: 12,
-                borderRadius: 14,
-                border: "1px solid #e2e8f0",
-                background: "#f8fafc",
-                flex: 1,
-                minHeight: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                overflow: "hidden",
-                padding: 12,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logoSrc || "/logo.svg"}
-                alt="Logo da empresa"
-                style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain", filter: "drop-shadow(0 4px 10px rgba(0,0,0,.35))" }}
-              />
-            </div>
           </section>
 
-          {/* ── Coluna central: lista de itens ── */}
-          <section
-            style={{
-              ...colPanel,
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            {/* Cabeçalho da tabela */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1.6fr .6fr .8fr .9fr 32px",
-                gap: 8,
-                color: "#94a3b8",
-                fontWeight: 700,
-                fontSize: 14,
-                padding: "0 4px 10px",
-                borderBottom: "1px solid #e2e8f0",
-              }}
-            >
-              <div>Item</div>
-              <div style={{ textAlign: "right" }}>Qtd</div>
-              <div style={{ textAlign: "right" }}>Unit.</div>
+          {/* ── Coluna direita: itens da venda ── */}
+          <section style={{ display: "flex", flexDirection: "column", minHeight: 0, background: "#fff" }}>
+            {/* Cabeçalho */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid #e8edf0", flexShrink: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 17, color: "#0f172a" }}>Itens da venda</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, color: "#64748b", fontSize: 13, fontWeight: 600 }}>
+                <span style={{ fontSize: 16 }}>👤</span>
+                <span>{clienteLabel}</span>
+              </div>
+            </div>
+            {/* Cabeçalho colunas */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 110px 120px 120px 36px", padding: "8px 20px", background: "#f8fafc", borderBottom: "2px solid #f0f4f0", color: "#94a3b8", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+              <div>Produto</div>
+              <div style={{ textAlign: "right" }}>Qtd.</div>
+              <div style={{ textAlign: "right" }}>Unitário</div>
               <div style={{ textAlign: "right" }}>Total</div>
               <div />
             </div>
@@ -2298,7 +2256,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
             {/* Lista de itens */}
             <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
               {carrinho.length === 0 ? (
-                <div style={{ color: "#475569", fontSize: 16, padding: "18px 4px" }}>
+                <div style={{ color: "#94a3b8", fontSize: 15, padding: "24px 20px" }}>
                   Nenhum item lançado
                 </div>
               ) : (
@@ -2307,28 +2265,26 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     key={item.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1.6fr .6fr .8fr .9fr 32px",
-                      gap: 8,
+                      gridTemplateColumns: "1fr 110px 120px 120px 36px",
                       alignItems: "center",
-                      padding: "10px 4px",
+                      padding: "12px 20px",
                       borderBottom: "1px solid #f1f5f9",
-                      color: "#0f172a",
                       fontSize: 15,
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 700 }}>{item.produto.nome}</div>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>{item.produto.unidade || "Un"}</div>
+                      <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.produto.nome}</div>
+                      <div style={{ fontSize: 12, color: "#94a3b8" }}>{item.produto.unidade || "Un"}</div>
                     </div>
-                    <div style={{ textAlign: "right" }}>
-                      {item.quantidade % 1 === 0 ? item.quantidade : item.quantidade.toFixed(3)}
+                    <div style={{ textAlign: "right", color: "#475569", fontWeight: 600 }}>
+                      {item.quantidade % 1 === 0 ? item.quantidade : item.quantidade.toFixed(3)} {item.produto.unidade || ""}
                     </div>
-                    <div style={{ textAlign: "right" }}>{moedaBR(
+                    <div style={{ textAlign: "right", color: "#64748b" }}>{moedaBR(
                       feat("preco_cartao_auto") && item.produto.preco_cartao
                         ? item.produto.preco_cartao
                         : item.precoUnitario
                     )}</div>
-                    <div style={{ textAlign: "right", fontWeight: 700 }}>
+                    <div style={{ textAlign: "right", fontWeight: 800, color: "#15803d", fontSize: 16 }}>
                       {moedaBR(item.quantidade * (
                         feat("preco_cartao_auto") && item.produto.preco_cartao
                           ? item.produto.preco_cartao
@@ -2338,22 +2294,9 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     <button
                       type="button"
                       onClick={() => pedirSenhaCancelarItem(item.id)}
-                      title="Cancelar item (senha ADM)"
-                      style={{
-                        width: 28,
-                        height: 28,
-                        border: "none",
-                        borderRadius: 8,
-                        background: "rgba(239,68,68,.2)",
-                        color: "#f87171",
-                        cursor: "pointer",
-                        fontSize: 16,
-                        display: "grid",
-                        placeItems: "center",
-                      }}
-                    >
-                      ×
-                    </button>
+                      title="Cancelar item"
+                      style={{ width: 30, height: 30, border: "none", borderRadius: 8, background: "#fee2e2", color: "#ef4444", cursor: "pointer", fontSize: 18, display: "grid", placeItems: "center", fontWeight: 700 }}
+                    >×</button>
                   </div>
                 ))
               )}
@@ -2579,146 +2522,47 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
               </div>
             )}
 
-            {/* Rodapé: contagem e total */}
-            <div style={{ marginTop: "auto", paddingTop: 10, borderTop: "1px solid #e2e8f0" }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  color: "rgba(255,255,255,.55)",
-                  fontWeight: 700,
-                  fontSize: 16,
-                  marginBottom: 8,
-                }}
-              >
-                <div>Total geral</div>
-                <div>{totalItens} {totalItens === 1 ? "item" : "itens"}</div>
+            {/* ── Barra total + botão finalizar ── */}
+            <div style={{ background: "#14532d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 72, flexShrink: 0, gap: 16 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: 0.5, textTransform: "uppercase" }}>Total da venda</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,.5)" }}>{totalItens} {totalItens === 1 ? "item" : "itens"}</div>
               </div>
+              <div style={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: 34, letterSpacing: 1 }}>{moedaBR(totalGeral)}</div>
+              <button
+                type="button"
+                onClick={abrirFinalizar}
+                style={{ height: 48, padding: "0 24px", background: "#1faa4a", color: "#fff", border: "none", borderRadius: 12, fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}
+              >
+                <span style={{ background: "rgba(255,255,255,.25)", borderRadius: 5, fontSize: 11, fontWeight: 800, padding: "2px 6px" }}>F3</span>
+                Finalizar venda
+              </button>
+            </div>
 
-              <div
-                style={{
-                  background: "linear-gradient(180deg, rgba(64,72,89,.65), rgba(43,50,65,.8))",
-                  borderRadius: 12,
-                  minHeight: 80,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 48,
-                  fontWeight: 900,
-                  color: "#f0fdf4",
-                  letterSpacing: 1,
-                }}
-              >
-                {moedaBR(totalGeral)}
-              </div>
+            {/* ── Atalhos horizontais ── */}
+            <div style={{ background: "#0f172a", display: "flex", alignItems: "center", gap: 4, padding: "0 12px", height: 42, flexShrink: 0, overflowX: "auto" }}>
+              {[
+                { tecla: "F4", texto: "Buscar cupons", feat: "buscar_cupons", onClick: abrirBuscarCupons },
+                { tecla: "F5", texto: "Receber fiado", feat: "receber_fiado", onClick: abrirReceberFiado },
+                { tecla: "F6", texto: "Cancelar cupom", feat: "cancelar_cupom", onClick: pedirSenhaCancelarCupom },
+                { tecla: "F7", texto: "Sangria", feat: "sangria", onClick: abrirSangria },
+                { tecla: "F8", texto: "Relatórios", feat: "relatorios_pdv", onClick: () => pedirSenha("Relatórios do Caixa", "Informe a senha ADM para acessar os relatórios.", async () => { abrirRelatorios(); }) },
+                { tecla: "F9", texto: "Fechar caixa", feat: "fechamento_caixa", onClick: abrirFechamento },
+                { tecla: "F10", texto: "Identificar CPF", feat: "identificar_cpf", onClick: () => setMostrarModalCPF(true) },
+                { tecla: "F11", texto: sincronizando ? "Sincronizando..." : "Sincronizar", feat: null, onClick: sincronizarAgora },
+                { tecla: "F12", texto: "Licença/Ativar", feat: null, onClick: () => { setModalLicenca(true); setTimeout(() => refChaveInput.current?.focus(), 80); } },
+                { tecla: "Esc", texto: "Fechar janela", feat: null, onClick: () => window.close() },
+              ].filter(b => b.feat === null || feat(b.feat)).map(b => (
+                <button key={b.tecla} type="button" onClick={b.onClick}
+                  style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,255,255,.07)", border: "none", borderRadius: 7, padding: "4px 10px", color: "#e2e8f0", cursor: "pointer", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}>
+                  <span style={{ background: "rgba(255,255,255,.18)", borderRadius: 4, fontSize: 10, fontWeight: 800, padding: "1px 5px", color: "#fff" }}>{b.tecla}</span>
+                  {b.texto}
+                </button>
+              ))}
             </div>
           </section>
-
-          {/* ── Coluna direita: operador + atalhos ── */}
-          <aside style={colPanel}>
-            {/* Indicador online/offline */}
-            <div style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              marginBottom: 6, padding: "5px 10px", borderRadius: 10,
-              background: isOnline ? "rgba(31,170,74,.12)" : "rgba(239,68,68,.14)",
-              border: `1px solid ${isOnline ? "rgba(31,170,74,.3)" : "rgba(239,68,68,.3)"}`,
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <span style={{ fontSize: 10 }}>{isOnline ? "🟢" : "🔴"}</span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: isOnline ? "#4ade80" : "#f87171" }}>
-                  {sincronizando ? "Sincronizando..." : isOnline ? "Online" : "Offline"}
-                </span>
-              </div>
-              {pendingCount > 0 && (
-                <span
-                  onClick={async () => {
-                    const lista = await getPendingVendas();
-                    setListaVendasPendentes(lista);
-                    setModalPendentes(true);
-                  }}
-                  style={{
-                    background: "#ef4444", color: "#fff", borderRadius: 999,
-                    padding: "1px 7px", fontSize: 10, fontWeight: 900, cursor: "pointer",
-                  }}
-                  title="Clique para ver detalhes"
-                >
-                  {pendingCount} pendente{pendingCount > 1 ? "s" : ""}
-                </span>
-              )}
-            </div>
-
-            {/* Badge de plano */}
-            <div style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              marginBottom: 6, padding: "5px 10px", borderRadius: 10,
-              background: plano === "pro"
-                ? "rgba(21,128,61,.2)"
-                : plano === "trial"
-                ? "rgba(180,120,0,.2)"
-                : "rgba(185,28,28,.2)",
-              border: `1px solid ${plano === "pro" ? "rgba(21,128,61,.4)" : plano === "trial" ? "rgba(180,120,0,.4)" : "rgba(185,28,28,.4)"}`,
-              cursor: "pointer",
-            }} onClick={() => { setModalLicenca(true); setTimeout(() => refChaveInput.current?.focus(), 80); }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: plano === "pro" ? "#4ade80" : plano === "trial" ? "#fbbf24" : "#f87171" }}>
-                {plano === "pro"
-                  ? `✅ PRO${clienteLicenca ? " · " + clienteLicenca : ""}`
-                  : plano === "trial"
-                  ? `⏳ TRIAL — ${diasTrial} dia${diasTrial !== 1 ? "s" : ""}`
-                  : "🔴 FREE — Clique para ativar"}
-              </span>
-            </div>
-
-            <div style={{ color: "#94a3b8", fontSize: 11, letterSpacing: 0.4, marginBottom: 1 }}>
-              OPERADOR
-            </div>
-            <div style={{ color: "#1d4ed8", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
-              {nomeOperador}
-            </div>
-
-            <div
-              style={{
-                borderRadius: 10,
-                background: "#f1f5f9",
-                color: "#0f172a",
-                padding: "7px 12px",
-                marginBottom: 8,
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <div style={{ color: "#64748b", fontSize: 10, letterSpacing: 0.4 }}>CPF NA COMPRA</div>
-              <div style={{ fontWeight: 800, fontSize: 13, marginTop: 2 }}>{clienteLabel}</div>
-            </div>
-
-            <div style={{ display: "grid", gap: 5, flex: 1, minHeight: 0, overflowY: "hidden" }}>
-              <BotaoAtalho tecla="F2"    texto="Buscar produto"  onClick={() => { refCodigo.current?.focus(); refCodigo.current?.select(); }} />
-              <BotaoAtalho tecla="F3"    texto="Finalizar venda" cor="#14532d" onClick={abrirFinalizar} />
-              {feat("buscar_cupons") && <BotaoAtalho tecla="F4"    texto="Buscar cupons"   cor="#1e3a5f" onClick={abrirBuscarCupons} />}
-              {feat("cancelar_cupom") && <BotaoAtalho tecla="F6"    texto="Cancelar cupom"  cor="#7f1d1d" onClick={pedirSenhaCancelarCupom} />}
-              {feat("sangria") && <BotaoAtalho tecla="F7"    texto="Sangria"         cor={(feat("ignorar_fundo_caixa") ? totalCaixa - valorAberturaNum : totalCaixa) >= 300 ? "#7c3500" : "#0f3d4a"}
-                onClick={abrirSangria}
-                badge={(feat("ignorar_fundo_caixa") ? totalCaixa - valorAberturaNum : totalCaixa) >= 300 ? moedaBR(totalCaixa) : undefined}
-              />}
-              {feat("receber_fiado") && <BotaoAtalho tecla="F5"    texto="Receber Fiado"   cor="#4a1d96" onClick={abrirReceberFiado} />}
-              {feat("relatorios_pdv") && <BotaoAtalho tecla="F8"    texto="Relatórios"      cor="#1e3a5f"
-                onClick={() => pedirSenha("Relatórios do Caixa", "Informe a senha ADM para acessar os relatórios.", async () => { abrirRelatorios(); })} />}
-              {feat("fechamento_caixa") && <BotaoAtalho tecla="F9"    texto="Fechar Caixa"   cor="#4c1d95" onClick={abrirFechamento} />}
-              {feat("identificar_cpf") && <BotaoAtalho tecla="F10"   texto="Identificar CPF" onClick={() => setMostrarModalCPF(true)} />}
-              <BotaoAtalho tecla="F11"   texto={sincronizando ? "Sincronizando..." : "Sincronizar"}  cor="#0f3d2a" onClick={sincronizarAgora} />
-              <BotaoAtalho tecla="F12"   texto="Licença / Ativar"
-                cor={plano === "free" ? "#7f1d1d" : plano === "trial" ? "#78350f" : "#14532d"}
-                onClick={() => { setModalLicenca(true); setTimeout(() => refChaveInput.current?.focus(), 80); }}
-              />
-              <BotaoAtalho tecla="ESC"   texto="Fechar janela"   onClick={() => window.close()} />
-            </div>
-
-            {/* Versão */}
-            <div style={{ textAlign: "center", marginTop: 6, color: "#94a3b8", fontSize: 10, letterSpacing: 0.5, lineHeight: 1.6 }}>
-              Umbrela Gestão PDV · v{process.env.NEXT_PUBLIC_APP_VERSION || "—"}<br/>
-              Desenvolvido por Jean Silva
-            </div>
-          </aside>
         </div>
-      </div>
+      </main>
 
       {/* ══════════ MODAL VENDAS PENDENTES ══════════ */}
       {modalPendentes && (
