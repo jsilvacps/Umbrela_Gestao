@@ -2094,7 +2094,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
           <Relogio />
           {/* ADM */}
           <button
-            onClick={() => { const base = window.location.origin; window.open(`${base}/adm`, "_blank", "width=1280,height=800"); }}
+            onClick={() => { window.open("/adm", "_blank"); }}
             style={{ background: "rgba(255,255,255,.2)", border: "1.5px solid rgba(255,255,255,.4)", borderRadius: 8, color: "#fff", fontWeight: 800, fontSize: 13, padding: "5px 14px", cursor: "pointer", letterSpacing: 1 }}>
             ADM
           </button>
