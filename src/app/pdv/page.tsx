@@ -2102,10 +2102,10 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
       </header>
 
       {/* ── Grid 2 colunas ── */}
-      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(300px,370px) 1fr", minHeight: 0, overflow: "hidden" }}>
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(340px,400px) 1fr", minHeight: 0, overflow: "hidden" }}>
           {/* ── Coluna esquerda: entrada ── */}
-          <section style={{ ...colPanel, borderRadius: 0, border: "none", borderRight: "1px solid #e2e8f0", overflowY: "auto" }}>
-            <div style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #f1f5f9" }}>Adicionar produto</div>
+          <section style={{ background: "#fff", borderRight: "1px solid #e2e8f0", overflowY: "auto", padding: 20, display: "flex", flexDirection: "column", gap: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 19, color: "#0f172a", marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #f1f5f9" }}>Adicionar produto</div>
             <form onSubmit={adicionarItem} style={{ flexShrink: 0 }}>
               <Campo label="🔲  Bipe o código ou digite o nome">
                 <div style={{ position: "relative" }}>
@@ -2238,14 +2238,14 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
           <section style={{ display: "flex", flexDirection: "column", minHeight: 0, background: "#fff" }}>
             {/* Cabeçalho */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid #e8edf0", flexShrink: 0 }}>
-              <div style={{ fontWeight: 800, fontSize: 17, color: "#0f172a" }}>Itens da venda</div>
+              <div style={{ fontWeight: 800, fontSize: 20, color: "#0f172a" }}>Itens da venda</div>
               <div style={{ display: "flex", alignItems: "center", gap: 7, color: "#64748b", fontSize: 13, fontWeight: 600 }}>
                 <span style={{ fontSize: 16 }}>👤</span>
                 <span>{clienteLabel}</span>
               </div>
             </div>
             {/* Cabeçalho colunas */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 110px 120px 120px 36px", padding: "8px 20px", background: "#f8fafc", borderBottom: "2px solid #f0f4f0", color: "#94a3b8", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 130px 130px 40px", padding: "10px 20px", background: "#f8fafc", borderBottom: "2px solid #f0f4f0", color: "#94a3b8", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
               <div>Produto</div>
               <div style={{ textAlign: "right" }}>Qtd.</div>
               <div style={{ textAlign: "right" }}>Unitário</div>
@@ -2265,16 +2265,16 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     key={item.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 110px 120px 120px 36px",
+                      gridTemplateColumns: "1fr 120px 130px 130px 40px",
                       alignItems: "center",
-                      padding: "12px 20px",
+                      padding: "14px 20px",
                       borderBottom: "1px solid #f1f5f9",
-                      fontSize: 15,
+                      fontSize: 16,
                     }}
                   >
                     <div>
                       <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.produto.nome}</div>
-                      <div style={{ fontSize: 12, color: "#94a3b8" }}>{item.produto.unidade || "Un"}</div>
+                      <div style={{ fontSize: 13, color: "#94a3b8" }}>{item.produto.unidade || "Un"}</div>
                     </div>
                     <div style={{ textAlign: "right", color: "#475569", fontWeight: 600 }}>
                       {item.quantidade % 1 === 0 ? item.quantidade : item.quantidade.toFixed(3)} {item.produto.unidade || ""}
@@ -2284,7 +2284,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                         ? item.produto.preco_cartao
                         : item.precoUnitario
                     )}</div>
-                    <div style={{ textAlign: "right", fontWeight: 800, color: "#15803d", fontSize: 16 }}>
+                    <div style={{ textAlign: "right", fontWeight: 800, color: "#15803d", fontSize: 18 }}>
                       {moedaBR(item.quantidade * (
                         feat("preco_cartao_auto") && item.produto.preco_cartao
                           ? item.produto.preco_cartao
@@ -2528,7 +2528,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                 <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: 0.5, textTransform: "uppercase" }}>Total da venda</div>
                 <div style={{ fontSize: 13, color: "rgba(255,255,255,.5)" }}>{totalItens} {totalItens === 1 ? "item" : "itens"}</div>
               </div>
-              <div style={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: 34, letterSpacing: 1 }}>{moedaBR(totalGeral)}</div>
+              <div style={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: 40, letterSpacing: 1 }}>{moedaBR(totalGeral)}</div>
               <button
                 type="button"
                 onClick={abrirFinalizar}
