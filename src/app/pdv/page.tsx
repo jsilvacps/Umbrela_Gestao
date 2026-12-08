@@ -2102,25 +2102,22 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     }
   }
 
-  /* ── Auto-scale para diferentes monitores (zoom afeta layout, transform não) ── */
+  /* ── Auto-scale para diferentes monitores ── */
+  const [pdvScale, setPdvScale] = useState(1);
   useEffect(() => {
-    const BASE_W = 1440, BASE_H = 900;
-    function calcZoom() {
-      const z = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
-      document.body.style.zoom = String(Math.round(z * 1000) / 1000);
+    function calc() {
+      const s = Math.min(window.innerWidth / 1440, window.innerHeight / 900);
+      setPdvScale(Math.round(s * 1000) / 1000);
     }
-    calcZoom();
-    window.addEventListener("resize", calcZoom);
-    return () => {
-      window.removeEventListener("resize", calcZoom);
-      document.body.style.zoom = "";
-    };
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
   }, []);
 
   /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
-    <div style={{ width: "100vw", height: "100vh", overflow: "hidden", background: "#f0f4f0" }}>
-    <main style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
+    <div style={{ width: "100vw", height: "100vh", overflow: "hidden", position: "relative", background: "#f0f4f0" }}>
+    <main style={{ position: "absolute", left: 0, top: 0, width: 1440, height: 900, transform: `scale(${pdvScale})`, transformOrigin: "top left", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Header verde escuro ── */}
       <header style={{ background: "#15803d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 56, flexShrink: 0, gap: 16 }}>
