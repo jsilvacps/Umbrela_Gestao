@@ -15,16 +15,10 @@ export default function LandingPage() {
           <img src="/logo.svg" alt="Umbrela Gestão" style={{ height: 34 }} />
           <span style={{ fontWeight: 900, fontSize: 17, color: "#15803d" }}>Umbrela Gestão</span>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <a href="/login"
-            style={{ color: "#475569", padding: "8px 18px", borderRadius: 999, fontWeight: 600, fontSize: 14, textDecoration: "none", border: "1px solid #e2e8f0" }}>
-            Entrar no sistema
-          </a>
-          <a href={WA_DEMO} target="_blank" rel="noreferrer"
-            style={{ background: "#15803d", color: "#fff", padding: "9px 20px", borderRadius: 999, fontWeight: 700, fontSize: 14, textDecoration: "none" }}>
-            Agendar demonstração
-          </a>
-        </div>
+        <a href={WA_DEMO} target="_blank" rel="noreferrer"
+          style={{ background: "#15803d", color: "#fff", padding: "9px 22px", borderRadius: 999, fontWeight: 700, fontSize: 14, textDecoration: "none" }}>
+          Agendar demonstração
+        </a>
       </nav>
 
       {/* ── HERO: texto esquerda + prévia PDV direita ── */}
