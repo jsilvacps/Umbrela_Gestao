@@ -61,6 +61,17 @@ function moedaBR(valor: number) {
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function mascaraMoeda(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "0,00";
+  const n = parseInt(digits, 10);
+  return (n / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function parseMoeda(masked: string): number {
+  return parseFloat(masked.replace(/\./g, "").replace(",", ".")) || 0;
+}
+
 function validarCPF(cpf: string): boolean {
   const n = cpf.replace(/\D/g, "");
   if (n.length !== 11 || /^(\d)\1{10}$/.test(n)) return false;
@@ -901,7 +912,7 @@ export default function PDVPage() {
   /* ── Preço total calculado em tempo real ── */
   const precoTotalLinha = useMemo(() => {
     const qtd  = parseFloat(quantidade.replace(",", ".")) || 0;
-    const unit = parseFloat((precoUnitario || "0").replace(",", ".")) || 0;
+    const unit = parseMoeda(precoUnitario || "0");
     return qtd * unit;
   }, [quantidade, precoUnitario]);
 
@@ -909,7 +920,7 @@ export default function PDVPage() {
   function confirmarLancamento(produto: Produto) {
     const qtd   = parseFloat(quantidade.replace(",", ".")) || 1;
     const precoBase = feat("preco_cartao_auto") ? (produto.preco_cartao ?? produto.preco ?? 0) : (produto.preco ?? 0);
-    const preco = parseFloat((precoUnitario || "0").replace(",", ".")) || precoBase;
+    const preco = parseMoeda(precoUnitario || "0") || precoBase;
 
     setCarrinho((prev) => {
       const existente = prev.find((i) => i.produto.id === produto.id && i.precoUnitario === preco);
@@ -1422,7 +1433,7 @@ export default function PDVPage() {
 
   /* ── Computados do finalizar ── */
   const descontoVal = useMemo(() => {
-    const n = parseFloat((desconto || "0").replace(",", ".")) || 0;
+    const n = tipoDesconto === "R$" ? parseMoeda(desconto || "0") : (parseFloat((desconto || "0").replace(",", ".")) || 0);
     if (tipoDesconto === "%") return Math.min(totalGeral, totalGeral * n / 100);
     return Math.min(totalGeral, n);
   }, [desconto, tipoDesconto, totalGeral]);
@@ -1440,7 +1451,7 @@ export default function PDVPage() {
     [totalGeral, descontoAVista, descontoVal, acrescimoVal, tipoPagamento]
   );
   const valorRecebidoVal = useMemo(
-    () => parseFloat((valorRecebido || "0").replace(",", ".")) || 0,
+    () => parseMoeda(valorRecebido || "0"),
     [valorRecebido]
   );
   const totalPago = useMemo(
@@ -2233,9 +2244,10 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                   ref={refPrecoUnit}
                   style={{ ...inputGrande, textAlign: "right", fontSize: 20, fontWeight: 800 }}
                   value={precoUnitario}
-                  onChange={(e) => setPrecoUnitario(e.target.value)}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setPrecoUnitario(mascaraMoeda(e.target.value))}
                   placeholder="0,00"
-                  inputMode="decimal"
+                  inputMode="numeric"
                 />
               </Campo>
 
@@ -3033,9 +3045,10 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     ))}
                   </div>
                   <input
-                    type="text" inputMode="decimal"
+                    type="text" inputMode="numeric"
                     value={desconto}
-                    onChange={(e) => setDesconto(e.target.value)}
+                    onFocus={(e) => { setDesconto(""); e.target.select(); }}
+                    onChange={(e) => setDesconto(tipoDesconto === "R$" ? mascaraMoeda(e.target.value) : e.target.value.replace(/[^0-9,]/g, ""))}
                     placeholder="0,00"
                     style={{ ...inputModal, fontSize: 18, textAlign: "right", flex: 1 }}
                   />
@@ -3087,11 +3100,11 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                   </label>
                   <input
                     ref={refValorRecebido}
-                    type="text" inputMode="decimal"
+                    type="text" inputMode="numeric"
                     value={valorRecebido || "0,00"}
-                    onFocus={(e) => { if (valorRecebido === "" || valorRecebido === "0,00") { setValorRecebido(""); } e.target.select(); }}
-                    onBlur={() => { if (valorRecebido === "") setValorRecebido("0,00"); }}
-                    onChange={(e) => setValorRecebido(e.target.value.replace(/[^0-9,\.]/g, ""))}
+                    onFocus={(e) => { setValorRecebido(""); e.target.select(); }}
+                    onBlur={() => { if (!valorRecebido || valorRecebido === "0,00") setValorRecebido("0,00"); }}
+                    onChange={(e) => setValorRecebido(mascaraMoeda(e.target.value))}
                     onKeyDown={(e) => { if (e.key === "Enter") confirmarVenda(); }}
                     style={{ ...inputModal, fontSize: 22, fontWeight: 800, textAlign: "right" }}
                   />
