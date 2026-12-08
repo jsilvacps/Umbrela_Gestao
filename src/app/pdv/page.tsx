@@ -2056,9 +2056,23 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     }
   }
 
+  /* ── Auto-scale para diferentes monitores ── */
+  const [pdvScale, setPdvScale] = useState(1);
+  useEffect(() => {
+    const BASE_W = 1440, BASE_H = 900;
+    function calcScale() {
+      const s = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
+      setPdvScale(Math.round(s * 1000) / 1000);
+    }
+    calcScale();
+    window.addEventListener("resize", calcScale);
+    return () => window.removeEventListener("resize", calcScale);
+  }, []);
+
   /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
-    <main style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
+    <div style={{ width: "100vw", height: "100vh", overflow: "hidden", background: "#f0f4f0" }}>
+    <main style={{ width: 1440, height: 900, overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box", transform: `scale(${pdvScale})`, transformOrigin: "top left" }}>
 
       {/* ── Header verde escuro ── */}
       <header style={{ background: "#15803d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 56, flexShrink: 0, gap: 16 }}>
@@ -3759,6 +3773,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
       )}
 
     </main>
+    </div>
   );
 }
 
