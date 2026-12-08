@@ -232,6 +232,7 @@ export default function PDVPage() {
   const [finalizando, setFinalizando]       = useState(false);
   const finalizandoRef                      = useRef(false); // lock síncrono contra duplo clique/F3
   const refValorRecebido                    = useRef<HTMLInputElement>(null);
+  const [pagamentosParcelados, setPagamentosParcelados] = useState<{ label: string; valor: number }[]>([]);
 
   /* ── Config do cupom ── */
   const [cupomCfg, setCupomCfg] = useState({
@@ -1442,9 +1443,17 @@ export default function PDVPage() {
     () => parseFloat((valorRecebido || "0").replace(",", ".")) || 0,
     [valorRecebido]
   );
+  const totalPago = useMemo(
+    () => pagamentosParcelados.reduce((s, p) => s + p.valor, 0),
+    [pagamentosParcelados]
+  );
+  const restante = useMemo(
+    () => Math.max(0, totalFinal - totalPago),
+    [totalFinal, totalPago]
+  );
   const troco = useMemo(
-    () => Math.max(0, valorRecebidoVal - totalFinal),
-    [valorRecebidoVal, totalFinal]
+    () => tipoPagamento === "dinheiro" ? Math.max(0, valorRecebidoVal - restante) : 0,
+    [valorRecebidoVal, restante, tipoPagamento]
   );
 
   /* ── Gera e imprime o cupom numa janela popup ── */
@@ -1714,8 +1723,25 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     setValorRecebido("");
     setTipoPagamento("dinheiro");
     setSubtipoCartao("debito");
+    setPagamentosParcelados([]);
     setModalFinalizar(true);
     setTimeout(() => refValorRecebido.current?.focus(), 80);
+  }
+
+  /* ── Adiciona parcela ao pagamento dividido ── */
+  function adicionarParcela() {
+    const valorParcela = tipoPagamento === "dinheiro" ? Math.min(valorRecebidoVal, restante) : restante;
+    if (valorParcela <= 0) return;
+    const labelAtual =
+      tipoPagamento === "dinheiro" ? "Dinheiro" :
+      tipoPagamento === "pix"     ? "PIX"      :
+      subtipoCartao === "debito"  ? "Cartão Débito" :
+      subtipoCartao === "credito" ? "Cartão Crédito" : "Cartão Alimentação";
+    setPagamentosParcelados(prev => [...prev, { label: labelAtual, valor: valorParcela }]);
+    setValorRecebido("");
+    setTipoPagamento("dinheiro");
+    setSubtipoCartao("debito");
+    setTimeout(() => refValorRecebido.current?.focus(), 50);
   }
 
   /* ── Label amigável do tipo de pagamento ── */
@@ -1881,14 +1907,23 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
     setFinalizando(true);
     try {
-      const ehDinheiro = tipoPagamento === "dinheiro";
+      // Pagamento dividido: label composto + último meio pode ser dinheiro
+      const todasParcelas = pagamentosParcelados.length > 0
+        ? [...pagamentosParcelados, { label: labelPagamento, valor: tipoPagamento === "dinheiro" ? Math.min(valorRecebidoVal, restante) : restante }]
+        : null;
+      const labelFinal = todasParcelas
+        ? todasParcelas.map(p => p.label).join(" + ")
+        : labelPagamento;
+      const ehDinheiro = todasParcelas
+        ? todasParcelas.some(p => p.label === "Dinheiro")
+        : tipoPagamento === "dinheiro";
 
       // Monta os payloads uma vez só
       const vendaLocalId = crypto.randomUUID(); // identificador único para evitar duplicatas no sync
       const vendaPayload: Record<string, unknown> = {
         local_id:        vendaLocalId,
         total:           totalFinal,
-        tipo_pagamento:  labelPagamento,
+        tipo_pagamento:  labelFinal,
         operador:        nomeOperador,
         desconto:        tipoPagamento === "fiado" ? 0 : descontoVal,
         acrescimo:       tipoPagamento === "fiado" ? acrescimoVal : 0,
@@ -2019,7 +2054,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
       imprimirCupom({
         itens: itensCupom,
         totalGeral, descontoVal, descontoAVista, totalFinal,
-        tipoPagamento: labelPagamento,
+        tipoPagamento: labelFinal,
         valorRecebidoVal: ehDinheiro ? valorRecebidoVal : totalFinal,
         troco: ehDinheiro ? troco : 0,
         nomeOperador, clienteLabel, cpf,
@@ -3015,17 +3050,39 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
             <div style={{
               background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12,
               padding: "12px 16px", display: "flex", justifyContent: "space-between",
-              alignItems: "center", marginBottom: 16,
+              alignItems: "center", marginBottom: pagamentosParcelados.length > 0 ? 10 : 16,
             }}>
               <span style={{ fontWeight: 700, fontSize: 16, color: "#166534" }}>Total a cobrar</span>
               <span style={{ fontWeight: 900, fontSize: 28, color: "#15803d" }}>{moedaBR(totalFinal)}</span>
             </div>
 
+            {/* Parcelas já adicionadas */}
+            {pagamentosParcelados.length > 0 && (
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", marginBottom: 10 }}>
+                {pagamentosParcelados.map((p, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                    <span style={{ fontSize: 14, color: "#475569" }}>✔ {p.label}</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span style={{ fontWeight: 700, color: "#15803d" }}>{moedaBR(p.valor)}</span>
+                      <button type="button" onClick={() => setPagamentosParcelados(prev => prev.filter((_, j) => j !== i))}
+                        style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", fontSize: 16, lineHeight: 1 }}>✕</button>
+                    </div>
+                  </div>
+                ))}
+                <div style={{ borderTop: "1px solid #e2e8f0", marginTop: 6, paddingTop: 6, display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>Falta pagar</span>
+                  <span style={{ fontWeight: 900, fontSize: 18, color: restante > 0 ? "#dc2626" : "#15803d" }}>{moedaBR(restante)}</span>
+                </div>
+              </div>
+            )}
+
             {/* Valor recebido + troco — só dinheiro (PIX e Cartão não precisam) */}
-            {tipoPagamento === "dinheiro" && (
+            {tipoPagamento === "dinheiro" && restante > 0 && (
               <>
                 <div style={{ marginBottom: 10 }}>
-                  <label style={labelModal}>Valor recebido (R$)</label>
+                  <label style={labelModal}>
+                    {pagamentosParcelados.length > 0 ? `Valor em dinheiro (falta ${moedaBR(restante)})` : "Valor recebido (R$)"}
+                  </label>
                   <input
                     ref={refValorRecebido}
                     type="text" inputMode="decimal"
@@ -3037,22 +3094,41 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     style={{ ...inputModal, fontSize: 22, fontWeight: 800, textAlign: "right" }}
                   />
                 </div>
-                {valorRecebidoVal > 0 && (
+                {valorRecebidoVal > 0 && valorRecebidoVal < restante && (
                   <div style={{
-                    background: troco >= 0 ? "#fefce8" : "#fef2f2",
-                    border: `1px solid ${troco >= 0 ? "#fde68a" : "#fecaca"}`,
+                    background: "#fef2f2", border: "1px solid #fecaca",
+                    borderRadius: 10, padding: "10px 16px",
+                    display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10,
+                  }}>
+                    <span style={{ fontWeight: 700, color: "#991b1b" }}>⚠️ Falta</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <span style={{ fontWeight: 900, fontSize: 20, color: "#991b1b" }}>{moedaBR(restante - valorRecebidoVal)}</span>
+                      <button type="button" onClick={adicionarParcela}
+                        style={{ padding: "6px 14px", borderRadius: 8, border: "none", background: "#1d4ed8", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
+                        + Outro meio
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {valorRecebidoVal >= restante && restante > 0 && (
+                  <div style={{
+                    background: "#fefce8", border: "1px solid #fde68a",
                     borderRadius: 10, padding: "10px 16px",
                     display: "flex", justifyContent: "space-between", marginBottom: 14,
                   }}>
-                    <span style={{ fontWeight: 700, color: troco >= 0 ? "#854d0e" : "#991b1b" }}>
-                      {troco >= 0 ? "Troco" : "⚠️ Valor insuficiente"}
-                    </span>
-                    <span style={{ fontWeight: 900, fontSize: 20, color: troco >= 0 ? "#854d0e" : "#991b1b" }}>
-                      {moedaBR(troco)}
-                    </span>
+                    <span style={{ fontWeight: 700, color: "#854d0e" }}>Troco</span>
+                    <span style={{ fontWeight: 900, fontSize: 20, color: "#854d0e" }}>{moedaBR(troco)}</span>
                   </div>
                 )}
               </>
+            )}
+
+            {/* PIX ou Cartão com parcela ainda pendente */}
+            {(tipoPagamento === "pix" || tipoPagamento === "cartao") && pagamentosParcelados.length > 0 && restante > 0 && (
+              <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <span style={{ fontWeight: 700, color: "#991b1b" }}>Restante neste meio</span>
+                <span style={{ fontWeight: 900, fontSize: 18, color: "#991b1b" }}>{moedaBR(restante)}</span>
+              </div>
             )}
 
             {emitindoNfce && (
