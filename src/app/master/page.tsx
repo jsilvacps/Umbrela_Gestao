@@ -1137,6 +1137,7 @@ export default function MasterPage() {
         })()}
 
       </div>
+      </div>
 
       {/* Modal seleção de operadores ADM para notificações */}
       {modalNotifEmpresa !== null && (
@@ -1190,9 +1191,6 @@ export default function MasterPage() {
           </div>
         </div>
       )}
-
-        </div>{/* fecha maxWidth */}
-      </div>{/* fecha flex:1 conteúdo */}
     </main>
   );
 }
