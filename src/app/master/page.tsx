@@ -1191,8 +1191,8 @@ export default function MasterPage() {
         </div>
       )}
 
-        </div>
-      </div>
+        </div>{/* fecha maxWidth */}
+      </div>{/* fecha flex:1 conteúdo */}
     </main>
   );
 }
