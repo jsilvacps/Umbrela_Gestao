@@ -3893,7 +3893,6 @@ const inputGrande: React.CSSProperties = {
   color: "#0f172a",
   fontSize: 17,
   padding: "0 14px",
-  fontSize: 17,
   outline: "none",
 };
 
