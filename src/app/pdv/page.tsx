@@ -2105,7 +2105,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(340px,400px) 1fr", minHeight: 0, overflow: "hidden" }}>
           {/* ── Coluna esquerda: entrada ── */}
           <section style={{ background: "#fff", borderRight: "1px solid #e2e8f0", overflowY: "auto", padding: 20, display: "flex", flexDirection: "column", gap: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 19, color: "#0f172a", marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #f1f5f9" }}>Adicionar produto</div>
+            <div style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 20, paddingBottom: 14, borderBottom: "1px solid #f1f5f9" }}>Adicionar produto</div>
             <form onSubmit={adicionarItem} style={{ flexShrink: 0 }}>
               <Campo label="🔲  Bipe o código ou digite o nome">
                 <div style={{ position: "relative" }}>
@@ -2238,14 +2238,14 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
           <section style={{ display: "flex", flexDirection: "column", minHeight: 0, background: "#fff" }}>
             {/* Cabeçalho */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid #e8edf0", flexShrink: 0 }}>
-              <div style={{ fontWeight: 800, fontSize: 20, color: "#0f172a" }}>Itens da venda</div>
+              <div style={{ fontWeight: 800, fontSize: 22, color: "#0f172a" }}>Itens da venda</div>
               <div style={{ display: "flex", alignItems: "center", gap: 7, color: "#64748b", fontSize: 13, fontWeight: 600 }}>
                 <span style={{ fontSize: 16 }}>👤</span>
                 <span>{clienteLabel}</span>
               </div>
             </div>
             {/* Cabeçalho colunas */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 130px 130px 40px", padding: "10px 20px", background: "#f8fafc", borderBottom: "2px solid #f0f4f0", color: "#94a3b8", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 130px 130px 40px", padding: "12px 20px", background: "#f8fafc", borderBottom: "2px solid #f0f4f0", color: "#94a3b8", fontWeight: 700, fontSize: 15, flexShrink: 0 }}>
               <div>Produto</div>
               <div style={{ textAlign: "right" }}>Qtd.</div>
               <div style={{ textAlign: "right" }}>Unitário</div>
@@ -2267,14 +2267,14 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                       display: "grid",
                       gridTemplateColumns: "1fr 120px 130px 130px 40px",
                       alignItems: "center",
-                      padding: "14px 20px",
+                      padding: "16px 20px",
                       borderBottom: "1px solid #f1f5f9",
-                      fontSize: 16,
+                      fontSize: 17,
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.produto.nome}</div>
-                      <div style={{ fontSize: 13, color: "#94a3b8" }}>{item.produto.unidade || "Un"}</div>
+                      <div style={{ fontWeight: 700, color: "#0f172a", fontSize: 17 }}>{item.produto.nome}</div>
+                      <div style={{ fontSize: 14, color: "#94a3b8" }}>{item.produto.unidade || "Un"}</div>
                     </div>
                     <div style={{ textAlign: "right", color: "#475569", fontWeight: 600 }}>
                       {item.quantidade % 1 === 0 ? item.quantidade : item.quantidade.toFixed(3)} {item.produto.unidade || ""}
@@ -2284,7 +2284,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                         ? item.produto.preco_cartao
                         : item.precoUnitario
                     )}</div>
-                    <div style={{ textAlign: "right", fontWeight: 800, color: "#15803d", fontSize: 18 }}>
+                    <div style={{ textAlign: "right", fontWeight: 800, color: "#15803d", fontSize: 20 }}>
                       {moedaBR(item.quantidade * (
                         feat("preco_cartao_auto") && item.produto.preco_cartao
                           ? item.produto.preco_cartao
@@ -2523,18 +2523,18 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
             )}
 
             {/* ── Barra total + botão finalizar ── */}
-            <div style={{ background: "#14532d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 72, flexShrink: 0, gap: 16 }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: 0.5, textTransform: "uppercase" }}>Total da venda</div>
-                <div style={{ fontSize: 13, color: "rgba(255,255,255,.5)" }}>{totalItens} {totalItens === 1 ? "item" : "itens"}</div>
+            <div style={{ background: "#14532d", color: "#fff", display: "flex", alignItems: "center", padding: "0 28px", height: 90, flexShrink: 0, gap: 20 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,.7)", letterSpacing: 0.5, textTransform: "uppercase" }}>Total da venda</div>
+                <div style={{ fontSize: 15, color: "rgba(255,255,255,.55)" }}>{totalItens} {totalItens === 1 ? "item" : "itens"}</div>
               </div>
-              <div style={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: 40, letterSpacing: 1 }}>{moedaBR(totalGeral)}</div>
+              <div style={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: 52, letterSpacing: 1 }}>{moedaBR(totalGeral)}</div>
               <button
                 type="button"
                 onClick={abrirFinalizar}
-                style={{ height: 48, padding: "0 24px", background: "#1faa4a", color: "#fff", border: "none", borderRadius: 12, fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}
+                style={{ height: 58, padding: "0 32px", background: "#1faa4a", color: "#fff", border: "none", borderRadius: 14, fontWeight: 900, fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}
               >
-                <span style={{ background: "rgba(255,255,255,.25)", borderRadius: 5, fontSize: 11, fontWeight: 800, padding: "2px 6px" }}>F3</span>
+                <span style={{ background: "rgba(255,255,255,.25)", borderRadius: 5, fontSize: 13, fontWeight: 800, padding: "3px 8px" }}>F3</span>
                 Finalizar venda
               </button>
             </div>
@@ -3886,11 +3886,12 @@ const colPanel: React.CSSProperties = {
 
 const inputGrande: React.CSSProperties = {
   width: "100%",
-  height: 44,
+  height: 52,
   borderRadius: 12,
   border: "1px solid #cbd5e1",
   background: "#ffffff",
   color: "#0f172a",
+  fontSize: 17,
   padding: "0 14px",
   fontSize: 17,
   outline: "none",
