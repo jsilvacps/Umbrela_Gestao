@@ -2091,23 +2091,25 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     }
   }
 
-  /* ── Auto-scale para diferentes monitores ── */
-  const [pdvScale, setPdvScale] = useState(1);
+  /* ── Auto-scale para diferentes monitores (zoom afeta layout, transform não) ── */
   useEffect(() => {
     const BASE_W = 1440, BASE_H = 900;
-    function calcScale() {
-      const s = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
-      setPdvScale(Math.round(s * 1000) / 1000);
+    function calcZoom() {
+      const z = Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H);
+      document.body.style.zoom = String(Math.round(z * 1000) / 1000);
     }
-    calcScale();
-    window.addEventListener("resize", calcScale);
-    return () => window.removeEventListener("resize", calcScale);
+    calcZoom();
+    window.addEventListener("resize", calcZoom);
+    return () => {
+      window.removeEventListener("resize", calcZoom);
+      document.body.style.zoom = "";
+    };
   }, []);
 
   /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
     <div style={{ width: "100vw", height: "100vh", overflow: "hidden", background: "#f0f4f0" }}>
-    <main style={{ width: 1440, height: 900, overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box", transform: `scale(${pdvScale})`, transformOrigin: "top left" }}>
+    <main style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Header verde escuro ── */}
       <header style={{ background: "#15803d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 56, flexShrink: 0, gap: 16 }}>
