@@ -2102,12 +2102,11 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     }
   }
 
-  /* ── Auto-scale para diferentes monitores ── */
+  /* ── Auto-scale para diferentes monitores (escala pela largura) ── */
   const [pdvScale, setPdvScale] = useState(1);
   useEffect(() => {
     function calc() {
-      const s = Math.min(window.innerWidth / 1440, window.innerHeight / 900);
-      setPdvScale(Math.round(s * 1000) / 1000);
+      setPdvScale(Math.round((window.innerWidth / 1440) * 1000) / 1000);
     }
     calc();
     window.addEventListener("resize", calc);
