@@ -3046,6 +3046,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                     value={desconto}
                     onFocus={(e) => { setDesconto(""); e.target.select(); }}
                     onChange={(e) => setDesconto(tipoDesconto === "R$" ? mascaraMoeda(e.target.value) : e.target.value.replace(/[^0-9,]/g, ""))}
+                    onFocus={(e) => { setDesconto(""); e.target.select(); }}
                     placeholder="0,00"
                     style={{ ...inputModal, fontSize: 18, textAlign: "right", flex: 1 }}
                   />
@@ -3098,11 +3099,11 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                   <input
                     ref={refValorRecebido}
                     type="text" inputMode="numeric"
-                    value={valorRecebido || "0,00"}
-                    onFocus={(e) => { setValorRecebido(""); e.target.select(); }}
-                    onBlur={() => { if (!valorRecebido || valorRecebido === "0,00") setValorRecebido("0,00"); }}
+                    value={valorRecebido}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setValorRecebido(mascaraMoeda(e.target.value))}
                     onKeyDown={(e) => { if (e.key === "Enter") confirmarVenda(); }}
+                    placeholder="0,00"
                     style={{ ...inputModal, fontSize: 22, fontWeight: 800, textAlign: "right" }}
                   />
                 </div>
