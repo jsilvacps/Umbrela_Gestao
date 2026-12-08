@@ -461,50 +461,61 @@ export default function MasterPage() {
   const totalPendentes = licencas.filter((l) => l.ativo && !l.ativado_em).length;
   const totalRevogadas = licencas.filter((l) => !l.ativo).length;
 
+  const navItems: { id: typeof aba; icon: string; label: string }[] = [
+    { id: "clientes",  icon: "👥", label: "Clientes"  },
+    { id: "licencas",  icon: "🔑", label: "Licenças"  },
+    { id: "features",  icon: "🎛️", label: "Módulos"   },
+    { id: "versoes",   icon: "🚀", label: "Versões"   },
+    { id: "suporte",   icon: "📬", label: "Suporte"   },
+  ];
+
   return (
-    <main style={{ minHeight: "100vh", background: "#0c121a", fontFamily: "Segoe UI, Arial, sans-serif", color: "#e2e8f0", padding: "28px 24px" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <main style={{ height: "100vh", display: "flex", background: "#0f1117", fontFamily: "Segoe UI, Arial, sans-serif", color: "#e2e8f0", overflow: "hidden" }}>
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-          <div>
-            <div style={{ fontSize: 26, fontWeight: 900, color: "#f0fdf4" }}>🌿 Painel Master</div>
-            <div style={{ color: "#64748b", fontSize: 13 }}>Umbrela Gestão — Área restrita</div>
+      {/* ── Sidebar ── */}
+      <aside style={{ width: 220, background: "#13171f", borderRight: "1px solid #1f2a38", display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        {/* Logo */}
+        <div style={{ padding: "28px 20px 20px", borderBottom: "1px solid #1f2a38" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 28 }}>🌿</span>
+            <div>
+              <div style={{ fontWeight: 900, fontSize: 15, color: "#f0fdf4", lineHeight: 1.2 }}>Umbrela Gestão</div>
+              <div style={{ fontSize: 11, color: "#4ade80", fontWeight: 700, letterSpacing: 0.5 }}>Painel Master</div>
+            </div>
           </div>
-          <button onClick={() => setLiberado(false)} style={{ background: "transparent", border: "1px solid #2d3f54", borderRadius: 8, color: "#94a3b8", padding: "7px 16px", cursor: "pointer", fontSize: 13 }}>
-            Sair
-          </button>
         </div>
 
-        {/* Abas */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-          {([["clientes", "👥 Clientes"], ["licencas", "🔑 Licenças"], ["features", "🎛️ Módulos"], ["versoes", "🚀 Versões"]] as const).map(([id, label]) => (
-            <button key={id} onClick={() => setAba(id)} style={{
-              padding: "9px 20px", borderRadius: 10, border: "1px solid",
-              borderColor: aba === id ? "#6366f1" : "#1f2d3d",
-              background: aba === id ? "#1e1b4b" : "#161e2b",
-              color: aba === id ? "#a5b4fc" : "#94a3b8",
-              fontWeight: 800, fontSize: 14, cursor: "pointer",
-            }}>{label}</button>
-          ))}
-          <button onClick={() => setAba("suporte")} style={{
-            padding: "9px 20px", borderRadius: 10, border: "1px solid",
-            borderColor: aba === "suporte" ? "#f59e0b" : "#1f2d3d",
-            background: aba === "suporte" ? "#1c1202" : "#161e2b",
-            color: aba === "suporte" ? "#fbbf24" : "#94a3b8",
-            fontWeight: 800, fontSize: 14, cursor: "pointer",
-            display: "flex", alignItems: "center", gap: 8,
-          }}>
-            📬 Suporte
-            {solicitacoes.filter(s => s.status === "aberto").length > 0 && (
-              <span style={{
-                background: "#ef4444", color: "#fff", borderRadius: 999,
-                fontSize: 11, fontWeight: 900, padding: "1px 7px", lineHeight: "18px",
-              }}>
-                {solicitacoes.filter(s => s.status === "aberto").length}
-              </span>
-            )}
+        {/* Nav */}
+        <nav style={{ flex: 1, padding: "16px 10px", display: "flex", flexDirection: "column", gap: 4 }}>
+          {navItems.map(item => {
+            const active = aba === item.id;
+            const badge = item.id === "suporte" ? solicitacoes.filter(s => s.status === "aberto").length : 0;
+            return (
+              <button key={item.id} onClick={() => setAba(item.id)}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 14, textAlign: "left", transition: "background .15s",
+                  background: active ? "#1e293b" : "transparent",
+                  color: active ? "#f0fdf4" : "#64748b",
+                }}>
+                <span style={{ fontSize: 18 }}>{item.icon}</span>
+                <span style={{ flex: 1 }}>{item.label}</span>
+                {badge > 0 && <span style={{ background: "#ef4444", color: "#fff", borderRadius: 999, fontSize: 10, fontWeight: 900, padding: "1px 6px" }}>{badge}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sair */}
+        <div style={{ padding: "16px 10px", borderTop: "1px solid #1f2a38" }}>
+          <button onClick={() => setLiberado(false)}
+            style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 14, background: "transparent", color: "#64748b", width: "100%" }}>
+            <span style={{ fontSize: 18 }}>↩</span> Sair
           </button>
         </div>
+      </aside>
+
+      {/* ── Conteúdo ── */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "32px 36px" }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto" }}>
 
         {/* ── ABA CLIENTES ─────────────────────────────────────────────────── */}
         {aba === "clientes" && (
@@ -1180,6 +1191,8 @@ export default function MasterPage() {
         </div>
       )}
 
+        </div>
+      </div>
     </main>
   );
 }
