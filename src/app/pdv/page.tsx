@@ -2102,11 +2102,11 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     }
   }
 
-  /* ── Auto-scale para diferentes monitores (escala pela largura) ── */
-  const [pdvScale, setPdvScale] = useState(1);
+  /* ── Auto-scale: reduz em monitores < 1440px, mantém natural nos maiores ── */
+  const [pdvZoom, setPdvZoom] = useState(1);
   useEffect(() => {
     function calc() {
-      setPdvScale(Math.round((window.innerWidth / 1440) * 1000) / 1000);
+      setPdvZoom(Math.min(1, Math.round((window.innerWidth / 1440) * 1000) / 1000));
     }
     calc();
     window.addEventListener("resize", calc);
@@ -2115,8 +2115,8 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
   /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
-    <div style={{ width: "100vw", height: "100vh", overflow: "hidden", position: "relative", background: "#f0f4f0" }}>
-    <main style={{ position: "absolute", left: 0, top: 0, width: 1440, height: 900, transform: `scale(${pdvScale})`, transformOrigin: "top left", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box" }}>
+    <div style={{ width: "100vw", height: "100vh", overflow: "hidden", background: "#f0f4f0" }}>
+    <main style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", background: "#f0f4f0", color: "#0f172a", fontFamily: "Segoe UI, Arial, sans-serif", boxSizing: "border-box", zoom: pdvZoom }}>
 
       {/* ── Header verde escuro ── */}
       <header style={{ background: "#15803d", color: "#fff", display: "flex", alignItems: "center", padding: "0 20px", height: 56, flexShrink: 0, gap: 16 }}>
