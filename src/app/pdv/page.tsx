@@ -124,7 +124,7 @@ export default function PDVPage() {
   /* ── Estado do carrinho ── */
   const [codigoBusca, setCodigoBusca] = useState("");
   const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
-  const [quantidade, setQuantidade] = useState("1");
+  const [quantidade, setQuantidade] = useState("");
   const [precoUnitario, setPrecoUnitario] = useState("");
   const [carrinho, setCarrinho] = useState<ItemCarrinho[]>(() => {
     try {
@@ -704,8 +704,8 @@ export default function PDVPage() {
           if (!ehCampoBusca) {
             e.preventDefault();
             e.stopPropagation();
-            // Lança busca: coloca no campo, quantidade 1, e aciona adicionarItem
-            setQuantidade("1");
+            // Lança busca: coloca no campo, quantidade vazia (default 1), e aciona adicionarItem
+            setQuantidade("");
             setCodigoBusca(buf);
             setProdutoSelecionado(null);
             setPrecoUnitario("");
@@ -932,7 +932,7 @@ export default function PDVPage() {
 
     setCodigoBusca("");
     setProdutoSelecionado(null);
-    setQuantidade("1");
+    setQuantidade("");
     setPrecoUnitario("");
     setSugestoes([]);
     setSugestaoIdx(-1);
@@ -2228,6 +2228,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                   style={{ ...inputGrande, textAlign: "right", fontSize: 22, fontWeight: 700 }}
                   value={quantidade}
                   onChange={(e) => setQuantidade(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   onKeyDown={onKeyDownQtd}
                   inputMode="decimal"
                   placeholder="1"
