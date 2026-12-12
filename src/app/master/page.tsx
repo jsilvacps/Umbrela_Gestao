@@ -328,22 +328,8 @@ export default function MasterPage() {
   }
 
   async function criarAuthCliente(empresaId: number, nomeCliente: string) {
-    const senha = `emp${empresaId}-${Math.random().toString(36).slice(2, 10)}-umbrela`;
-    const email = `empresa${empresaId}@umbrela.internal`;
-    const { error } = await supabase.auth.signUp({
-      email,
-      password: senha,
-      options: { data: { empresa_id: empresaId } },
-    });
-    if (error) {
-      // Se usuário já existe, apenas atualiza a senha no banco
-      if (!error.message.includes("already registered")) {
-        alert(`Erro ao criar auth: ${error.message}`);
-        return;
-      }
-    }
-    await supabase.rpc("master_salvar_auth_password", { p_empresa_id: empresaId, p_senha: senha });
-    alert(`✅ Auth criado para ${nomeCliente || `empresa ${empresaId}`}!\nEmail: ${email}`);
+    await supabase.rpc("master_salvar_auth_password", { p_empresa_id: empresaId, p_senha: "" });
+    alert(`✅ Acesso configurado para ${nomeCliente || `empresa ${empresaId}`}!`);
     carregarClientes();
   }
 
