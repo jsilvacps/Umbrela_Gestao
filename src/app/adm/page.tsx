@@ -1501,9 +1501,9 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
       {!isMobile && (
         <aside style={{ width: 220, minHeight: "100vh", background: "#fff", borderRight: "1px solid #e8edf0", display: "flex", flexDirection: "column", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
           {/* Logo */}
-          <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid #f0f4f0" }}>
+          <div style={{ height: 72, padding: "8px 12px", borderBottom: "1px solid #f0f4f0", display: "flex", alignItems: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={empresa.logo_url || "/logo.png"} alt="Logo" style={{ height: 36, objectFit: "contain", maxWidth: "100%" }} />
+            <img src={empresa.logo_url || "/logo.png"} alt="Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
           </div>
 
           <nav style={{ flex: 1, padding: "10px 8px", display: "flex", flexDirection: "column" }}>
