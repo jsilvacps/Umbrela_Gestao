@@ -5,7 +5,7 @@ const { version: APP_VERSION } = JSON.parse(fs.readFileSync("./package.json", "u
 
 const nextConfig: NextConfig = {
   reactCompiler: false,
-  output: process.env.VERCEL ? undefined : "standalone",
+  output: (process.env.VERCEL || process.env.NETLIFY) ? undefined : "standalone",
 
   env: {
     NEXT_PUBLIC_APP_VERSION: APP_VERSION,
