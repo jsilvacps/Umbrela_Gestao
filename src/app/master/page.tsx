@@ -271,7 +271,7 @@ export default function MasterPage() {
       `Seu sistema está pronto para uso. Veja suas informações de acesso:\n\n` +
       `🔑 *Código de ativação:* \`${codigo}\`\n\n` +
       `🌐 *Acesse pelo navegador:*\n` +
-      `https://umbrela-gestao.vercel.app/login\n\n` +
+      `https://umbrelagestao.umbrelatecnologia.com.br/login\n\n` +
       `📱 *Como começar:*\n` +
       `1. Abra o link acima no celular ou computador\n` +
       `2. Digite o código de ativação\n` +
@@ -598,7 +598,7 @@ export default function MasterPage() {
                       <button onClick={() => navigator.clipboard.writeText(clienteCriado.codigo)} style={btnCinza}>
                         📋 Copiar código
                       </button>
-                      <button onClick={() => navigator.clipboard.writeText(`https://umbrela-gestao.vercel.app/ativacao?codigo=${clienteCriado.codigo}`)} style={btnCinza}>
+                      <button onClick={() => navigator.clipboard.writeText(`https://umbrelagestao.umbrelatecnologia.com.br/ativacao?codigo=${clienteCriado.codigo}`)} style={btnCinza}>
                         🔗 Copiar link de ativação
                       </button>
                       {telefoneCriado && (
@@ -689,7 +689,7 @@ export default function MasterPage() {
                           <td style={{ padding: "10px 10px" }}>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                               <button onClick={() => navigator.clipboard.writeText(c.codigo)} style={btnMinCinza} title="Copiar código">📋</button>
-                              <button onClick={() => navigator.clipboard.writeText(`https://umbrela-gestao.vercel.app/ativacao?codigo=${c.codigo}`)} style={btnMinCinza} title="Copiar link de ativação">🔗</button>
+                              <button onClick={() => navigator.clipboard.writeText(`https://umbrelagestao.umbrelatecnologia.com.br/ativacao?codigo=${c.codigo}`)} style={btnMinCinza} title="Copiar link de ativação">🔗</button>
                               <button
                                 onClick={() => {
                                   const fone = prompt(`WhatsApp de ${c.nome_cliente || c.codigo} (somente números, com DDD):`);

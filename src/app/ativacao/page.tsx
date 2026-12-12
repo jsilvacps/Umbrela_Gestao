@@ -196,7 +196,7 @@ export default function AtivacaoPage() {
 
         {/* Cabeçalho */}
         <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <div style={{ fontSize: 40, marginBottom: 8 }}>☂️</div>
+          <div style={{ fontSize: 42, marginBottom: 8 }}>☂️</div>
           <div style={{ fontWeight: 900, fontSize: 22, color: "#14532d" }}>Umbrela Gestão</div>
           <div style={{ color: "#4b7a5e", fontSize: 14, marginTop: 4 }}>
             {passo === 1 && "Ativação do sistema"}
