@@ -34,7 +34,7 @@ export function isConfigurado(): boolean {
 
 /** Email de auth gerado deterministicamente por empresa */
 export function empresaAuthEmail(empresaId: number): string {
-  return `empresa${empresaId}@umbrela.internal`;
+  return `cli${empresaId}@umbrelatecnologia.com.br`;
 }
 
 /** Faz login no Supabase Auth com as credenciais da empresa */
