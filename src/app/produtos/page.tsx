@@ -45,7 +45,7 @@ function parseNumeroFlex(value: string | null | undefined) {
   const bruto = String(value || "").trim();
   if (!bruto) return 0;
 
-  const limpo = bruto.replace(/\s/g, "");
+  const limpo = bruto.replace(/\s/g, "").replace(/R\$|[^\d.,]/g, "");
 
   if (limpo.includes(",") && limpo.includes(".")) {
     const ultimoPonto = limpo.lastIndexOf(".");
