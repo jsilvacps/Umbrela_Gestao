@@ -639,8 +639,23 @@ export default function ProdutosPage() {
             totalAtualizados++;
           }
         } else {
-          // Produto não encontrado — registra mas NÃO insere (para não criar duplicatas)
-          naoEncontrados.push(nomeReg);
+          // Produto não encontrado — insere como novo
+          const insert: Record<string, unknown> = { nome: nomeReg };
+          if (idx.codigo       >= 0 && reg.codigo      !== null)     insert.codigo       = reg.codigo;
+          if (idx.ean          >= 0 && reg.ean          !== null)     insert.ean          = reg.ean;
+          if (idx.categoria    >= 0 && reg.categoria    !== null)     insert.categoria    = reg.categoria;
+          if (idx.unidade      >= 0 && reg.unidade      !== null)     insert.unidade      = reg.unidade;
+          if (idx.custo        >= 0 && Number(reg.custo)        > 0)  insert.custo        = reg.custo;
+          if (idx.preco        >= 0 && Number(reg.preco)        > 0)  insert.preco        = reg.preco;
+          if (idx.preco_cartao >= 0 && Number(reg.preco_cartao) > 0)  insert.preco_cartao = reg.preco_cartao;
+          if (idx.estoque      >= 0 && Number(reg.estoque)      > 0)  insert.estoque      = reg.estoque;
+
+          const { error } = await (db("produtos").insert([insert]) as any);
+          if (error) {
+            errosLinha.push(`"${nomeReg}": ${error.message}`);
+          } else {
+            totalInseridos++;
+          }
         }
       }
 
@@ -650,14 +665,6 @@ export default function ProdutosPage() {
         totalInseridos   > 0 ? `${totalInseridos} inserido(s)` : "",
       ].filter(Boolean).join(", ");
 
-      // Adiciona lista dos não encontrados como avisos
-      if (naoEncontrados.length > 0) {
-        errosLinha.push(
-          `⚠️ ${naoEncontrados.length} produto(s) não encontrado(s) no cadastro (nome diferente?): ` +
-          naoEncontrados.slice(0, 10).map(n => `"${n}"`).join(", ") +
-          (naoEncontrados.length > 10 ? ` e mais ${naoEncontrados.length - 10}...` : "")
-        );
-      }
 
       setImportResult({ ok: totalOk, erros: errosLinha, resumo });
       if (totalOk > 0) carregarDados();
