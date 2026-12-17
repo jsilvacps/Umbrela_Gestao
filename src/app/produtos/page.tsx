@@ -420,6 +420,7 @@ export default function ProdutosPage() {
   }
 
   async function excluirProduto(id: string) {
+    if (!confirm("Excluir este produto? Esta ação não pode ser desfeita.")) return;
     const { error } = await db("produtos").delete().eq("id", id);
     if (error) {
       setMensagem("Erro ao excluir produto: " + error.message);
@@ -428,6 +429,18 @@ export default function ProdutosPage() {
     setMensagem("Produto excluído com sucesso.");
     if (editandoId === id) limparFormulario();
     carregarDados();
+  }
+
+  function exportarCSV() {
+    const cols = ["nome", "codigo", "ean", "categoria", "unidade", "custo", "preco", "preco_cartao", "estoque"];
+    const linhas = [cols.join(";")];
+    for (const p of produtosFiltrados) {
+      linhas.push([p.nome, p.codigo || "", p.ean || "", p.categoria || "", p.unidade || "", p.custo ?? "", p.preco ?? "", p.preco_cartao ?? "", p.estoque ?? ""].join(";"));
+    }
+    const blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "produtos.csv"; a.click();
+    URL.revokeObjectURL(url);
   }
 
   function abrirEdicao(produto: Produto) {
@@ -695,21 +708,30 @@ export default function ProdutosPage() {
   }
 
   const [buscaLista, setBuscaLista] = useState("");
+  const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [editandoInline, setEditandoInline] = useState<{
     id: string; nome: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
   } | null>(null);
   const [salvandoInline, setSalvandoInline] = useState(false);
 
+  const categoriasUnicas = useMemo(() => {
+    const cats = new Set(produtos.map((p) => p.categoria || "").filter(Boolean));
+    return Array.from(cats).sort();
+  }, [produtos]);
+
   const produtosFiltrados = useMemo(() => {
     const termo = buscaLista.trim().toLowerCase();
-    if (!termo) return produtos;
-    return produtos.filter((p) =>
-      p.nome.toLowerCase().includes(termo) ||
-      (p.codigo || "").toLowerCase().includes(termo) ||
-      (p.ean || "").toLowerCase().includes(termo) ||
-      (p.categoria || "").toLowerCase().includes(termo)
-    );
-  }, [produtos, buscaLista]);
+    return produtos.filter((p) => {
+      if (categoriaFiltro && (p.categoria || "") !== categoriaFiltro) return false;
+      if (!termo) return true;
+      return (
+        p.nome.toLowerCase().includes(termo) ||
+        (p.codigo || "").toLowerCase().includes(termo) ||
+        (p.ean || "").toLowerCase().includes(termo) ||
+        (p.categoria || "").toLowerCase().includes(termo)
+      );
+    });
+  }, [produtos, buscaLista, categoriaFiltro]);
 
   function abrirInline(produto: Produto) {
     setEditandoInline({
@@ -909,28 +931,33 @@ export default function ProdutosPage() {
                 <div style={subtitle}>Gerencie preços, margens e dados dos produtos.</div>
               </div>
 
-              <div style={greenCounter}>{totalProdutos} produtos</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div style={greenCounter}>{produtosFiltrados.length} produtos</div>
+                <button onClick={exportarCSV} style={{ ...editButton, background: "#2563eb", color: "#fff", border: "none", whiteSpace: "nowrap" }}>⬇ Exportar CSV</button>
+              </div>
             </div>
 
-            {/* Campo de busca */}
-            <div style={{ marginBottom: 14 }}>
+            {/* Campo de busca + filtro categoria */}
+            <div style={{ marginBottom: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
               <input
-                style={{ ...input, width: "100%", background: "#f8fafc" }}
+                style={{ ...input, flex: 1, minWidth: 180, background: "#f8fafc" }}
                 value={buscaLista}
                 onChange={(e) => setBuscaLista(e.target.value)}
-                placeholder="🔍 Buscar por nome, código, EAN ou categoria..."
+                placeholder="🔍 Buscar por nome, código, EAN..."
               />
+              <select
+                style={{ ...input, background: "#f8fafc", minWidth: 160 }}
+                value={categoriaFiltro}
+                onChange={(e) => setCategoriaFiltro(e.target.value)}
+              >
+                <option value="">Todas as categorias</option>
+                {categoriasUnicas.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              {(categoriaFiltro || buscaLista) && (
+                <button onClick={() => { setCategoriaFiltro(""); setBuscaLista(""); }} style={{ ...editButton, whiteSpace: "nowrap" }}>✕ Limpar</button>
+              )}
             </div>
 
-            {buscaLista && (
-              <div style={{ marginBottom: 10, fontSize: 13, color: "#66758a" }}>
-                {produtosFiltrados.length} produto(s) encontrado(s)
-                {" · "}
-                <button onClick={() => setBuscaLista("")} style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontWeight: 700, padding: 0, fontSize: 13 }}>
-                  Limpar busca
-                </button>
-              </div>
-            )}
 
             {isMobile ? <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {produtosFiltrados.length === 0 ? (
