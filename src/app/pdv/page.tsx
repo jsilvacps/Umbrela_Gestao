@@ -133,6 +133,7 @@ export default function PDVPage() {
     } catch { return []; }
   });
   const [mensagem, setMensagem] = useState("");
+  const [vincularEan, setVincularEan] = useState<{ ean: string; nomeBase: string; candidato: Produto } | null>(null);
 
   /* ── Busca rápida (autocomplete) ── */
   const [todosProdutos, setTodosProdutos] = useState<Produto[]>([]);
@@ -718,9 +719,9 @@ export default function PDVPage() {
                 .maybeSingle();
               if (!data) {
                 setMensagem(`Produto "${buf}" não encontrado.`);
-                setTimeout(() => setMensagem(""), 3000);
                 setCodigoBusca("");
                 refQtd.current?.focus();
+                if (!(await tratarEanDesconhecido(buf))) setTimeout(() => setMensagem(""), 3000);
                 return;
               }
               const produto = data as Produto;
@@ -952,6 +953,80 @@ export default function PDVPage() {
     return data as Produto | null;
   }
 
+  /* ── EAN sem cadastro: descobre o nome na base nacional e sugere vincular a um produto existente ── */
+  function normalizarNome(s: string) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/(\d+(?:[.,]\d+)?)\s*(litros?|lt|l)\b/g, (_m, n) => `${n.replace(",", ".")}l`)
+      .replace(/(\d+(?:[.,]\d+)?)\s*ml\b/g, (_m, n) => `${n.replace(",", ".")}ml`)
+      .replace(/(\d+(?:[.,]\d+)?)\s*(kg|gr|g)\b/g, (_m, n, u) => `${n.replace(",", ".")}${u === "kg" ? "kg" : "g"}`)
+      .replace(/[^a-z0-9. ]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function acharProdutoParecido(nomeBase: string): Produto | null {
+    const base = normalizarNome(nomeBase).split(" ").filter((t) => t.length > 1);
+    const tamBase = base.find((t) => /^\d+(\.\d+)?(ml|l|kg|g)$/.test(t));
+    let melhor: Produto | null = null;
+    let melhorScore = 0;
+    for (const p of todosProdutos) {
+      if (p.ean) continue;
+      const toks = normalizarNome(p.nome).split(" ").filter((t) => t.length > 1);
+      if (toks.length === 0) continue;
+      const tamProd = toks.find((t) => /^\d+(\.\d+)?(ml|l|kg|g)$/.test(t));
+      if (tamBase && tamProd && tamBase !== tamProd) continue;
+      const comuns = toks.filter((t) => base.includes(t)).length;
+      const score = comuns / toks.length;
+      if (score > melhorScore) { melhorScore = score; melhor = p; }
+    }
+    return melhorScore >= 0.6 ? melhor : null;
+  }
+
+  async function tratarEanDesconhecido(ean: string): Promise<boolean> {
+    if (!/^\d{8,14}$/.test(ean)) return false;
+    let nomeBase = "";
+    try {
+      const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${ean}.json`);
+      const json = await res.json();
+      if (json.status === 1 && json.product) {
+        const p = json.product;
+        nomeBase = [p.product_name_pt || p.product_name_br || p.product_name || "", p.brands || "", p.quantity || ""].join(" ").trim();
+      }
+    } catch { /* ignora */ }
+    if (!nomeBase) {
+      try {
+        const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${ean}`);
+        const json = await res.json();
+        if (json.code === "OK" && json.items?.length > 0) nomeBase = json.items[0].title || "";
+      } catch { /* ignora */ }
+    }
+    if (!nomeBase) {
+      setMensagem(`EAN ${ean} sem registro.`);
+      return true;
+    }
+    const candidato = acharProdutoParecido(nomeBase);
+    if (!candidato) {
+      setMensagem(`EAN ${ean} sem registro (base nacional: "${nomeBase}"). Cadastre o produto.`);
+      return true;
+    }
+    setMensagem("");
+    setVincularEan({ ean, nomeBase, candidato });
+    return true;
+  }
+
+  async function confirmarVinculoEan() {
+    if (!vincularEan) return;
+    const { ean, candidato } = vincularEan;
+    const { error } = await (db("produtos").update({ ean }).eq("id", candidato.id) as any);
+    if (error) { setMensagem(`Erro ao vincular EAN: ${error.message}`); setVincularEan(null); return; }
+    const atualizado = { ...candidato, ean } as Produto;
+    setTodosProdutos((prev) => prev.map((p) => (p.id === candidato.id ? atualizado : p)));
+    setVincularEan(null);
+    const precoPadrao = feat("preco_cartao_auto") ? (atualizado.preco_cartao ?? atualizado.preco ?? 0) : (atualizado.preco ?? 0);
+    setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
+    setCodigoBusca(atualizado.nome);
+    setProdutoSelecionado(atualizado);
+    confirmarLancamento(atualizado);
+  }
+
   /* ── Submit do formulário (Enter no preço unitário ou botão) ── */
   async function adicionarItem(e?: React.FormEvent) {
     e?.preventDefault();
@@ -976,6 +1051,7 @@ export default function PDVPage() {
     const produto = await buscarProdutoAPI();
     if (!produto) {
       setMensagem(`Produto "${codigoBusca}" não encontrado.`);
+      if (await tratarEanDesconhecido(codigoBusca.trim())) return;
       return;
     }
     // Preenche campo de preço com preco_cartao (principal) ou preco se não houver
@@ -2289,6 +2365,23 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
             {mensagem ? (
               <div style={{ marginTop: 12, background: "#7f1d1d", color: "#fca5a5", borderRadius: 10, padding: "10px 14px", fontSize: 14 }}>
                 {mensagem}
+              </div>
+            ) : null}
+
+            {vincularEan ? (
+              <div style={{ marginTop: 12, background: "#1e3a5f", color: "#dbeafe", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
+                <div>EAN <b>{vincularEan.ean}</b> não cadastrado. Na base nacional: <b>{vincularEan.nomeBase}</b>.</div>
+                <div style={{ marginTop: 6 }}>Vincular ao produto <b>{vincularEan.candidato.nome}</b>?</div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <button type="button" onClick={confirmarVinculoEan}
+                    style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
+                    Vincular e lançar
+                  </button>
+                  <button type="button" onClick={() => setVincularEan(null)}
+                    style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: "none", background: "#475569", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
+                    Não
+                  </button>
+                </div>
               </div>
             ) : null}
 
