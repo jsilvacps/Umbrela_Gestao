@@ -720,15 +720,16 @@ export default function ProdutosPage() {
   }, [produtos]);
 
   const produtosFiltrados = useMemo(() => {
-    const termo = buscaLista.trim().toLowerCase();
+    const semAcento = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const termo = semAcento(buscaLista.trim());
     return produtos.filter((p) => {
       if (categoriaFiltro && (p.categoria || "") !== categoriaFiltro) return false;
       if (!termo) return true;
       return (
-        p.nome.toLowerCase().includes(termo) ||
-        (p.codigo || "").toLowerCase().includes(termo) ||
+        semAcento(p.nome).includes(termo) ||
+        semAcento(p.codigo || "").includes(termo) ||
         (p.ean || "").toLowerCase().includes(termo) ||
-        (p.categoria || "").toLowerCase().includes(termo)
+        semAcento(p.categoria || "").includes(termo)
       );
     });
   }, [produtos, buscaLista, categoriaFiltro]);

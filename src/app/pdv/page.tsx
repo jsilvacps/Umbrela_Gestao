@@ -864,11 +864,12 @@ export default function PDVPage() {
     setProdutoSelecionado(null);   // usuário digitou de novo → limpa seleção anterior
     setSugestaoIdx(-1);
 
-    const termo = valor.trim().toLowerCase();
+    const semAcento = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const termo = semAcento(valor.trim());
     if (termo.length < 3) { setSugestoes([]); return; }
 
     const filtrado = todosProdutos.filter((p) =>
-      p.nome.toLowerCase().startsWith(termo) ||
+      semAcento(p.nome).startsWith(termo) ||
       (p.codigo && p.codigo.toLowerCase().startsWith(termo)) ||
       (p.ean   && p.ean.startsWith(termo))
     ).slice(0, 8);
