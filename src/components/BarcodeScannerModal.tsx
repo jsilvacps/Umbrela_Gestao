@@ -22,6 +22,19 @@ export default function BarcodeScannerModal({ onScanned, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [erro, setErro] = useState('');
   const [lido, setLido] = useState(false);
+  const [manual, setManual] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function enviarManual() {
+    const codigo = manual.trim();
+    if (!codigo || lido) return;
+    setLido(true);
+    onScanned(codigo);
+  }
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -191,6 +204,27 @@ export default function BarcodeScannerModal({ onScanned, onClose }: Props) {
             Aponte a câmera para o código de barras
           </div>
         )}
+
+        <input
+          ref={inputRef}
+          value={manual}
+          onChange={(e) => setManual(e.target.value.replace(/\*/g, ''))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              enviarManual();
+            }
+          }}
+          inputMode="numeric"
+          placeholder="Ou use o leitor / digite o código e tecle Enter"
+          style={{
+            width: '100%', maxWidth: 320, height: 46,
+            borderRadius: 12, border: '1.5px solid rgba(255,255,255,0.5)',
+            background: 'rgba(255,255,255,0.95)', color: '#0f172a',
+            padding: '0 14px', fontSize: 16, fontWeight: 600, outline: 'none',
+            boxSizing: 'border-box',
+          }}
+        />
 
         <button
           onClick={onClose}
