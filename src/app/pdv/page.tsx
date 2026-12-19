@@ -693,7 +693,7 @@ export default function PDVPage() {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       // Ignora se modal finalizar estiver aberto (não queremos interferir)
       if (e.key === "Enter") {
-        const buf = barcodeBufferRef.current;
+        const buf = barcodeBufferRef.current.replace(/^\*+|\*+$/g, "");
         barcodeBufferRef.current = "";
         // Só processa se tiver pelo menos 3 chars e veio rápido (leitor de barras)
         const agora = Date.now();
@@ -859,6 +859,7 @@ export default function PDVPage() {
 
   /* ── Autocomplete: filtra produtos ao digitar ── */
   function aoDigitarBusca(valor: string) {
+    valor = valor.replace(/^\*+|\*+$/g, "");
     setCodigoBusca(valor);
     setProdutoSelecionado(null);   // usuário digitou de novo → limpa seleção anterior
     setSugestaoIdx(-1);

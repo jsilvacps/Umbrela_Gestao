@@ -834,7 +834,7 @@ export default function ProdutosPage() {
 
                 <Field label="Código EAN">
                   <div style={{ display: "flex", gap: 6 }}>
-                    <input style={{ ...input, flex: 1 }} value={codigoEAN} onChange={(e) => { setCodigoEAN(e.target.value); setMsgEAN(null); }} placeholder="Somente números" />
+                    <input style={{ ...input, flex: 1 }} value={codigoEAN} onChange={(e) => { setCodigoEAN(e.target.value.replace(/\*/g, "")); setMsgEAN(null); }} placeholder="Somente números" />
                     <button
                       type="button"
                       onClick={() => { setScannerAberto(true); setMsgEAN(null); }}
