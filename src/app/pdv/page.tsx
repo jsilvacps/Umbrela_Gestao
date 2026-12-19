@@ -869,19 +869,33 @@ export default function PDVPage() {
     const termo = semAcento(valor.trim());
     if (termo.length < 3) { setSugestoes([]); return; }
 
-    const filtrado = todosProdutos.filter((p) =>
-      semAcento(p.nome).startsWith(termo) ||
-      (p.codigo && p.codigo.toLowerCase().startsWith(termo)) ||
-      (p.ean   && p.ean.startsWith(termo))
-    ).slice(0, 8);
+    // cada pedaço digitado precisa ser o começo de alguma palavra do nome (ex.: "raç poe")
+    const partes = termo.split(/\s+/);
+    const filtrado = todosProdutos.filter((p) => {
+      const nome = semAcento(p.nome);
+      const palavras = nome.split(/[^a-z0-9]+/);
+      return nome.startsWith(termo) ||
+        partes.every((parte) => palavras.some((palavra) => palavra.startsWith(parte))) ||
+        (p.codigo && p.codigo.toLowerCase().startsWith(termo)) ||
+        (p.ean   && p.ean.startsWith(termo));
+    }).sort((a, b) =>
+      // quem começa com o texto digitado vem primeiro; depois, ordem alfabética
+      Number(semAcento(b.nome).startsWith(termo)) - Number(semAcento(a.nome).startsWith(termo)) ||
+      a.nome.localeCompare(b.nome, "pt-BR")
+    ).slice(0, 100);
 
     setSugestoes(filtrado);
   }
 
   /* ── Navegar no dropdown com ↑ ↓ Escape Enter ── */
   function onKeyDownBusca(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown") { e.preventDefault(); setSugestaoIdx((i) => Math.min(i + 1, sugestoes.length - 1)); return; }
-    if (e.key === "ArrowUp")   { e.preventDefault(); setSugestaoIdx((i) => Math.max(i - 1, -1)); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const novo = e.key === "ArrowDown" ? Math.min(sugestaoIdx + 1, sugestoes.length - 1) : Math.max(sugestaoIdx - 1, -1);
+      setSugestaoIdx(novo);
+      document.getElementById(`sugestao-${novo}`)?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (e.key === "Escape")    { setSugestoes([]); setSugestaoIdx(-1); return; }
     // Enter com dropdown aberto → seleciona produto e vai para quantidade
     if (e.key === "Enter" && sugestoes.length > 0) {
@@ -2262,7 +2276,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                   />
                   <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "#16a34a", color: "#fff", borderRadius: 5, fontSize: 11, fontWeight: 800, padding: "2px 7px" }}>F2</span>
                   {sugestoes.length > 0 && (
-                    <div style={{
+                    <div onMouseDown={(e) => e.preventDefault()} style={{
                       position: "absolute",
                       top: "calc(100% + 4px)",
                       left: 0,
@@ -2271,12 +2285,14 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                       background: "#fff",
                       border: "1px solid #e2e8f0",
                       borderRadius: 12,
-                      overflow: "hidden",
+                      maxHeight: 360,
+                      overflowY: "auto",
                       boxShadow: "0 12px 32px rgba(0,0,0,.15)",
                     }}>
                       {sugestoes.map((p, i) => (
                         <div
                           key={p.id}
+                          id={`sugestao-${i}`}
                           onMouseDown={(e) => { e.preventDefault(); selecionarSugestao(p); }}
                           style={{
                             display: "flex",
@@ -2284,19 +2300,19 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
                             alignItems: "center",
                             padding: "10px 14px",
                             cursor: "pointer",
-                            background: i === sugestaoIdx ? "#f0fdf4" : "#fff",
+                            background: i === sugestaoIdx ? "#15803d" : "#fff",
                             borderBottom: "1px solid #f1f5f9",
                             transition: "background .1s",
                           }}
                           onMouseEnter={() => setSugestaoIdx(i)}
                         >
                           <div>
-                            <div style={{ color: "#0f172a", fontWeight: 700, fontSize: 15 }}>{p.nome}</div>
-                            <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 1 }}>
+                            <div style={{ color: i === sugestaoIdx ? "#fff" : "#0f172a", fontWeight: 700, fontSize: 15 }}>{p.nome}</div>
+                            <div style={{ color: i === sugestaoIdx ? "#dcfce7" : "#94a3b8", fontSize: 12, marginTop: 1 }}>
                               {[p.codigo && `Cód: ${p.codigo}`, p.ean && `EAN: ${p.ean}`].filter(Boolean).join("  ·  ") || p.unidade}
                             </div>
                           </div>
-                          <div style={{ color: "#16a34a", fontWeight: 900, fontSize: 16, marginLeft: 12, whiteSpace: "nowrap" }}>
+                          <div style={{ color: i === sugestaoIdx ? "#fff" : "#16a34a", fontWeight: 900, fontSize: 16, marginLeft: 12, whiteSpace: "nowrap" }}>
                             {moedaBR(p.preco ?? 0)}
                           </div>
                         </div>
