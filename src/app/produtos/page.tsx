@@ -1007,22 +1007,23 @@ export default function ProdutosPage() {
                       }}>
                         {/* Nome */}
                         {inline ? (
-                          <input
-                            style={{ ...inputInline, fontWeight: 800, fontSize: 15, marginBottom: 10, width: "100%" }}
-                            value={editandoInline!.nome}
-                            onChange={(e) => setEditandoInline({ ...editandoInline!, nome: e.target.value })}
-                            autoFocus
-                          />
+                          <>
+                            <input
+                              style={{ ...inputInline, fontWeight: 800, fontSize: 15, marginBottom: 10, width: "100%" }}
+                              value={editandoInline!.nome}
+                              onChange={(e) => setEditandoInline({ ...editandoInline!, nome: e.target.value })}
+                              autoFocus
+                            />
+                            <select style={{ ...inputInline, marginTop: 6, marginBottom: 8 }} value={editandoInline!.categoria}
+                              onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
+                              <option value="">Sem categoria</option>
+                              {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                          </>
                         ) : (
                           <div style={{ marginBottom: 8 }}>
                             <div style={{ fontWeight: 900, fontSize: 16, color: "#10243d" }}>{produto.nome}</div>
-                            {inline ? (
-                              <select style={inputInline} value={editandoInline!.categoria}
-                                onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
-                                <option value="">Sem categoria</option>
-                                {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
-                              </select>
-                            ) : <div style={{ color: "#66758a", fontSize: 13 }}>{produto.categoria || "-"}</div>}
+                            <div style={{ color: "#66758a", fontSize: 13 }}>{produto.categoria || "-"}</div>
                           </div>
                         )}
 
@@ -1128,22 +1129,23 @@ export default function ProdutosPage() {
                       <div key={produto.id} style={{ ...trow, gridTemplateColumns: gridCols(temPrecoFiado), background: inline ? "#f0fdf4" : undefined, border: inline ? "2px solid #86efac" : undefined }}>
                         <div>
                           {inline ? (
-                            <input
-                              style={{ ...inputInline, fontWeight: 800, fontSize: 15 }}
-                              value={editandoInline!.nome}
-                              onChange={(e) => setEditandoInline({ ...editandoInline!, nome: e.target.value })}
-                              autoFocus
-                            />
+                            <>
+                              <input
+                                style={{ ...inputInline, fontWeight: 800, fontSize: 15 }}
+                                value={editandoInline!.nome}
+                                onChange={(e) => setEditandoInline({ ...editandoInline!, nome: e.target.value })}
+                                autoFocus
+                              />
+                              <select style={{ ...inputInline, marginTop: 6 }} value={editandoInline!.categoria}
+                                onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
+                                <option value="">Sem categoria</option>
+                                {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
+                              </select>
+                            </>
                           ) : (
                             <>
                               <div style={{ fontWeight: 900, fontSize: 18, color: "#10243d", lineHeight: 1.05 }}>{produto.nome}</div>
-                              {inline ? (
-                                <select style={inputInline} value={editandoInline!.categoria}
-                                  onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
-                                  <option value="">Sem categoria</option>
-                                  {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
-                                </select>
-                              ) : <div style={{ color: "#66758a", marginTop: 2 }}>{produto.categoria || "-"}</div>}
+                              <div style={{ color: "#66758a", marginTop: 2 }}>{produto.categoria || "-"}</div>
                             </>
                           )}
                         </div>
