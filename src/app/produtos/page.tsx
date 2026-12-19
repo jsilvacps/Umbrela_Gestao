@@ -723,7 +723,7 @@ export default function ProdutosPage() {
   const [buscaLista, setBuscaLista] = useState("");
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [editandoInline, setEditandoInline] = useState<{
-    id: string; nome: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
+    id: string; nome: string; categoria: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
   } | null>(null);
   const [salvandoInline, setSalvandoInline] = useState(false);
 
@@ -731,6 +731,10 @@ export default function ProdutosPage() {
     const cats = new Set(produtos.map((p) => p.categoria || "").filter(Boolean));
     return Array.from(cats).sort();
   }, [produtos]);
+
+  // cadastradas + as que já estão em uso nos produtos (ex.: vindas de planilha)
+  const opcoesCategoria = Array.from(new Set([...categorias.map((c) => c.nome), ...categoriasUnicas]))
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const produtosFiltrados = useMemo(() => {
     const semAcento = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -751,6 +755,7 @@ export default function ProdutosPage() {
     setEditandoInline({
       id: produto.id,
       nome: produto.nome,
+      categoria: produto.categoria || "",
       custo: formatarDinheiroInput(String(Math.round(Number(produto.custo || 0) * 100))),
       preco: formatarDinheiroInput(String(Math.round(Number(produto.preco || 0) * 100))),
       preco_cartao: formatarDinheiroInput(String(Math.round(Number(produto.preco_cartao || 0) * 100))),
@@ -764,6 +769,7 @@ export default function ProdutosPage() {
     setSalvandoInline(true);
     const { error } = await (db("produtos").update({
       nome: editandoInline.nome.trim(),
+      categoria: editandoInline.categoria || null,
       custo: parseBRL(editandoInline.custo),
       preco: parseBRL(editandoInline.preco),
       preco_cartao: parseBRL(editandoInline.preco_cartao),
@@ -888,10 +894,7 @@ export default function ProdutosPage() {
                 <Field label="Categoria">
                   <select style={input} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                     <option value="">Selecione</option>
-                    {/* cadastradas + as que já estão em uso nos produtos (ex.: vindas de planilha) */}
-                    {Array.from(new Set([...categorias.map((c) => c.nome), ...categoriasUnicas, ...(categoria ? [categoria] : [])]))
-                      .sort((a, b) => a.localeCompare(b, "pt-BR"))
-                      .map((nome) => <option key={nome} value={nome}>{nome}</option>)}
+                    {opcoesCategoria.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
                   </select>
                 </Field>
 
@@ -1013,7 +1016,13 @@ export default function ProdutosPage() {
                         ) : (
                           <div style={{ marginBottom: 8 }}>
                             <div style={{ fontWeight: 900, fontSize: 16, color: "#10243d" }}>{produto.nome}</div>
-                            <div style={{ color: "#66758a", fontSize: 13 }}>{produto.categoria || "-"}</div>
+                            {inline ? (
+                              <select style={inputInline} value={editandoInline!.categoria}
+                                onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
+                                <option value="">Sem categoria</option>
+                                {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
+                              </select>
+                            ) : <div style={{ color: "#66758a", fontSize: 13 }}>{produto.categoria || "-"}</div>}
                           </div>
                         )}
 
@@ -1128,7 +1137,13 @@ export default function ProdutosPage() {
                           ) : (
                             <>
                               <div style={{ fontWeight: 900, fontSize: 18, color: "#10243d", lineHeight: 1.05 }}>{produto.nome}</div>
-                              <div style={{ color: "#66758a", marginTop: 2 }}>{produto.categoria || "-"}</div>
+                              {inline ? (
+                                <select style={inputInline} value={editandoInline!.categoria}
+                                  onChange={(e) => setEditandoInline({ ...editandoInline!, categoria: e.target.value })}>
+                                  <option value="">Sem categoria</option>
+                                  {opcoesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
+                                </select>
+                              ) : <div style={{ color: "#66758a", marginTop: 2 }}>{produto.categoria || "-"}</div>}
                             </>
                           )}
                         </div>
