@@ -134,6 +134,7 @@ export default function PDVPage() {
   });
   const [mensagem, setMensagem] = useState("");
   const [vincularEan, setVincularEan] = useState<{ ean: string; nomeBase: string; candidato: Produto } | null>(null);
+  const [vincularManual, setVincularManual] = useState<{ ean: string; busca: string } | null>(null);
 
   /* ── Busca rápida (autocomplete) ── */
   const [todosProdutos, setTodosProdutos] = useState<Produto[]>([]);
@@ -1002,11 +1003,13 @@ export default function PDVPage() {
     }
     if (!nomeBase) {
       setMensagem(`EAN ${ean} sem registro.`);
+      setVincularManual({ ean, busca: "" });
       return true;
     }
     const candidato = acharProdutoParecido(nomeBase);
     if (!candidato) {
-      setMensagem(`EAN ${ean} sem registro (base nacional: "${nomeBase}"). Cadastre o produto.`);
+      setMensagem(`EAN ${ean} sem registro (base nacional: "${nomeBase}").`);
+      setVincularManual({ ean, busca: "" });
       return true;
     }
     setMensagem("");
@@ -1014,14 +1017,17 @@ export default function PDVPage() {
     return true;
   }
 
-  async function confirmarVinculoEan() {
-    if (!vincularEan) return;
-    const { ean, candidato } = vincularEan;
+  async function confirmarVinculoEan(eanManual?: string, produtoManual?: Produto) {
+    const ean = eanManual ?? vincularEan?.ean;
+    const candidato = produtoManual ?? vincularEan?.candidato;
+    if (!ean || !candidato) return;
     const { error } = await (db("produtos").update({ ean }).eq("id", candidato.id) as any);
-    if (error) { setMensagem(`Erro ao vincular EAN: ${error.message}`); setVincularEan(null); return; }
+    if (error) { setMensagem(`Erro ao vincular EAN: ${error.message}`); setVincularEan(null); setVincularManual(null); return; }
     const atualizado = { ...candidato, ean } as Produto;
     setTodosProdutos((prev) => prev.map((p) => (p.id === candidato.id ? atualizado : p)));
     setVincularEan(null);
+    setVincularManual(null);
+    setMensagem("");
     const precoPadrao = feat("preco_cartao_auto") ? (atualizado.preco_cartao ?? atualizado.preco ?? 0) : (atualizado.preco ?? 0);
     setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
     setCodigoBusca(atualizado.nome);
@@ -2370,12 +2376,45 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
               </div>
             ) : null}
 
+            {vincularManual ? (
+              <div style={{ marginTop: 12, background: "#1e3a5f", color: "#dbeafe", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
+                <div>Este EAN já é de um produto cadastrado? Busque pelo nome para vincular:</div>
+                <input
+                  value={vincularManual.busca}
+                  onChange={(e) => setVincularManual({ ...vincularManual, busca: e.target.value })}
+                  placeholder="Digite o nome do produto"
+                  style={{ width: "100%", marginTop: 8, padding: "9px 12px", borderRadius: 8, border: "none", fontSize: 15, boxSizing: "border-box", color: "#0f172a" }}
+                />
+                {(() => {
+                  const sa = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+                  const t = sa(vincularManual.busca.trim());
+                  if (t.length < 2) return null;
+                  const lista = todosProdutos.filter((p) => !p.ean && sa(p.nome).includes(t)).slice(0, 6);
+                  if (lista.length === 0) return <div style={{ marginTop: 8, opacity: 0.8 }}>Nenhum produto sem EAN com esse nome.</div>;
+                  return (
+                    <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                      {lista.map((p) => (
+                        <button key={p.id} type="button" onClick={() => confirmarVinculoEan(vincularManual.ean, p)}
+                          style={{ textAlign: "left", padding: "8px 12px", borderRadius: 8, border: "none", background: "#fff", color: "#0f172a", fontWeight: 600, cursor: "pointer" }}>
+                          {p.nome}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+                <button type="button" onClick={() => setVincularManual(null)}
+                  style={{ marginTop: 10, padding: "8px 14px", borderRadius: 8, border: "none", background: "#475569", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
+                  Fechar
+                </button>
+              </div>
+            ) : null}
+
             {vincularEan ? (
               <div style={{ marginTop: 12, background: "#1e3a5f", color: "#dbeafe", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
                 <div>EAN <b>{vincularEan.ean}</b> não cadastrado. Na base nacional: <b>{vincularEan.nomeBase}</b>.</div>
                 <div style={{ marginTop: 6 }}>Vincular ao produto <b>{vincularEan.candidato.nome}</b>?</div>
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <button type="button" onClick={confirmarVinculoEan}
+                  <button type="button" onClick={() => confirmarVinculoEan()}
                     style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
                     Vincular e lançar
                   </button>
