@@ -360,9 +360,9 @@ function DashboardAba({ hoje, ontem, mes, somaHoje, somaOntem, somaMes, clientes
   );
 
   const kpis = [
-    { icon: "🛒", label: "Vendas de hoje",  valor: `R$ ${somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2})}`,  cor: "#16a34a" },
-    { icon: "📅", label: "Vendas de ontem", valor: `R$ ${somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2})}`, cor: "#16a34a" },
-    { icon: "📅", label: "Vendas no mês",   valor: `R$ ${somaMes.toLocaleString("pt-BR",{minimumFractionDigits:2})}`,   cor: "#16a34a" },
+    { icon: "🛒", label: "Vendas de hoje",  valor: `R$ ${somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}`,  cor: "#16a34a" },
+    { icon: "📅", label: "Vendas de ontem", valor: `R$ ${somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}`, cor: "#16a34a" },
+    { icon: "📅", label: "Vendas no mês",   valor: `R$ ${somaMes.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}`,   cor: "#16a34a" },
     { icon: "👥", label: "Clientes hoje",   valor: `${clientesHoje} atendimentos`,                                       cor: "#16a34a" },
   ];
 
@@ -424,12 +424,12 @@ function DashboardAba({ hoje, ontem, mes, somaHoje, somaOntem, somaMes, clientes
           <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a", marginBottom: 16 }}>Hoje × ontem</div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0 }}>
             <div style={{ flex: 1, textAlign: "center", padding: "20px 0" }}>
-              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>
+              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaHoje.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
               <div style={{ fontSize: 13, color: "#6b7280", marginTop: 6 }}>Hoje</div>
             </div>
             <div style={{ width: 1, height: 80, background: "#e5e7eb" }} />
             <div style={{ flex: 1, textAlign: "center", padding: "20px 0" }}>
-              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>
+              <div style={{ fontSize: 32, fontWeight: 900, color: "#16a34a" }}>R$ {somaOntem.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
               <div style={{ fontSize: 13, color: "#6b7280", marginTop: 6 }}>Ontem</div>
             </div>
           </div>

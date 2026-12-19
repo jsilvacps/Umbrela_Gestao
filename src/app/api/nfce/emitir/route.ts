@@ -1,3 +1,4 @@
+import { centavos } from "@/lib/dinheiro";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -86,7 +87,7 @@ async function emitirFocusNfe(payload: EmitirPayload) {
       unidade_comercial: "UN",
       quantidade_comercial: item.quantidade,
       valor_unitario_comercial: item.preco,
-      valor_bruto: item.preco * item.quantidade,
+      valor_bruto: centavos(item.preco * item.quantidade),
       unidade_tributavel: "UN",
       quantidade_tributavel: item.quantidade,
       valor_unitario_tributavel: item.preco,

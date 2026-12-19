@@ -1,4 +1,5 @@
 "use client";
+import { centavos } from "@/lib/dinheiro";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import SupervisorModal from "@/components/SupervisorModal";
@@ -40,9 +41,9 @@ export default function VendasPage(){
   },[router]);
 
   const caixaAberto=!!caixa&&caixa.status==="ABERTO";
-  const subtotal=useMemo(()=>itens.reduce((acc,item)=>acc+item.total,0),[itens]);
+  const subtotal=useMemo(()=>centavos(itens.reduce((acc,item)=>acc+item.total,0)),[itens]);
   const descontoValor=useMemo(()=>{ const v=Number(desconto.replace(",", ".")); return Number.isNaN(v)||v<0?0:v; },[desconto]);
-  const total=useMemo(()=>Math.max(0, subtotal-descontoValor),[subtotal,descontoValor]);
+  const total=useMemo(()=>Math.max(0, centavos(subtotal-descontoValor)),[subtotal,descontoValor]);
   const clienteSelecionadoFiado = useMemo(() => clientes.find((c) => c.id===clienteFiadoId) ?? null, [clienteFiadoId, clientes]);
   const produtosSugestoes = useMemo(() => {
     const termo = filtroRapido.trim().toLowerCase();
@@ -80,7 +81,7 @@ export default function VendasPage(){
     if(Number.isNaN(descItem)||descItem<0){ setErro("Informe desconto do item válido."); return; }
     const produtoEncontrado=produtos.find((item)=> item.codigo.toLowerCase()===codigo.trim().toLowerCase() && item.ativo);
     if(produtoEncontrado && qtd>produtoEncontrado.estoque){ setErro(`Estoque insuficiente. Saldo atual de ${produtoEncontrado.descricao}: ${produtoEncontrado.estoque}.`); return; }
-    const totalItem = Math.max(0, qtd*preco - descItem);
+    const totalItem = Math.max(0, centavos(qtd*preco - descItem));
     const item: ItemVenda = { id: gerarId(), produtoId: produtoEncontrado?.id, codigo: codigo.trim(), descricao: descricao.trim(), quantidade:qtd, precoUnitario:preco, total: totalItem, descontoItem: descItem };
     setItens((estadoAtual)=>[...estadoAtual,item]); limparFormularioItem(); setMensagem("Item adicionado à venda.");
   }

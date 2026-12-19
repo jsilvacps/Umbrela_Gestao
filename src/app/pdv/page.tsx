@@ -1,5 +1,6 @@
 "use client";
 
+import { centavos } from "@/lib/dinheiro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { db, supabase, getEmpresaId, signOutEmpresa } from "@/lib/supabaseClient";
@@ -931,7 +932,7 @@ export default function PDVPage() {
   const precoTotalLinha = useMemo(() => {
     const qtd  = parseFloat(quantidade.replace(",", ".")) || 0;
     const unit = parseMoeda(precoUnitario || "0");
-    return qtd * unit;
+    return centavos(qtd * unit);
   }, [quantidade, precoUnitario]);
 
   /* ── Confirma e lança no carrinho ── */
@@ -1164,7 +1165,7 @@ export default function PDVPage() {
 
   /* ── Sangria ── */
   async function confirmarSangria() {
-    const valor = parseFloat(valorSangria.replace(",", "."));
+    const valor = centavos(parseFloat(valorSangria.replace(",", ".")));
     if (!valor || valor <= 0) return;
     setSalvandoSangria(true);
 
@@ -1181,7 +1182,7 @@ export default function PDVPage() {
       setTimeout(() => setMensagem(""), 10000);
     }
 
-    const novoTotal = Math.max(0, totalCaixa - valor);
+    const novoTotal = Math.max(0, centavos(totalCaixa - valor));
     setTotalCaixa(novoTotal);
     localStorage.setItem("pdv_total_caixa", String(novoTotal));
     setModalSangria(false);
@@ -1456,7 +1457,7 @@ export default function PDVPage() {
 
     // Reconstrói totais a partir dos itens (ou usa dados da venda se itens vazios)
     const totalGeral = itens.length > 0
-      ? itens.reduce((s, i) => s + i.quantidade * i.precoUnitario, 0)
+      ? centavos(itens.reduce((s, i) => s + centavos(i.quantidade * i.precoUnitario), 0))
       : (venda.total || 0) + (venda.desconto || 0);
 
     const dtVenda = new Date(venda.created_at);
@@ -1510,7 +1511,7 @@ export default function PDVPage() {
       const preco = (feat("preco_cartao_auto") && i.produto.preco_cartao)
         ? i.produto.preco_cartao
         : i.precoUnitario;
-      return acc + i.quantidade * preco;
+      return centavos(acc + centavos(i.quantidade * preco));
     }, 0),
     [carrinho, features]
   );
@@ -1523,7 +1524,7 @@ export default function PDVPage() {
     return carrinho.reduce((acc, i) => {
       const precoCartao = i.produto.preco_cartao ?? i.precoUnitario;
       const precoDinheiro = i.produto.preco ?? precoCartao;
-      return acc + i.quantidade * Math.max(0, precoCartao - precoDinheiro);
+      return centavos(acc + centavos(i.quantidade * Math.max(0, precoCartao - precoDinheiro)));
     }, 0);
   }, [carrinho, tipoPagamento, features]);
 
@@ -1532,20 +1533,20 @@ export default function PDVPage() {
   /* ── Computados do finalizar ── */
   const descontoVal = useMemo(() => {
     const n = tipoDesconto === "R$" ? parseMoeda(desconto || "0") : (parseFloat((desconto || "0").replace(",", ".")) || 0);
-    if (tipoDesconto === "%") return Math.min(totalGeral, totalGeral * n / 100);
+    if (tipoDesconto === "%") return Math.min(totalGeral, centavos(totalGeral * n / 100));
     return Math.min(totalGeral, n);
   }, [desconto, tipoDesconto, totalGeral]);
 
   const acrescimoVal = useMemo(() => {
     if (!feat("acrescimo_fiado") || tipoPagamento !== "fiado") return 0;
     const pct = Number((lerFeaturesLocal() as Record<string, unknown>)["acrescimo_fiado_pct"]) || 0;
-    return totalGeral * pct / 100;
+    return centavos(totalGeral * pct / 100);
   }, [tipoPagamento, totalGeral, features]);
 
   const totalFinal = useMemo(
     () => tipoPagamento === "fiado"
-      ? Math.max(0, totalGeral + acrescimoVal)
-      : Math.max(0, totalGeral - descontoAVista - descontoVal),
+      ? Math.max(0, centavos(totalGeral + acrescimoVal))
+      : Math.max(0, centavos(totalGeral - descontoAVista - descontoVal)),
     [totalGeral, descontoAVista, descontoVal, acrescimoVal, tipoPagamento]
   );
   const valorRecebidoVal = useMemo(
@@ -1553,15 +1554,15 @@ export default function PDVPage() {
     [valorRecebido]
   );
   const totalPago = useMemo(
-    () => pagamentosParcelados.reduce((s, p) => s + p.valor, 0),
+    () => centavos(pagamentosParcelados.reduce((s, p) => s + p.valor, 0)),
     [pagamentosParcelados]
   );
   const restante = useMemo(
-    () => Math.max(0, totalFinal - totalPago),
+    () => Math.max(0, centavos(totalFinal - totalPago)),
     [totalFinal, totalPago]
   );
   const troco = useMemo(
-    () => tipoPagamento === "dinheiro" ? Math.max(0, valorRecebidoVal - restante) : 0,
+    () => tipoPagamento === "dinheiro" ? Math.max(0, centavos(valorRecebidoVal - restante)) : 0,
     [valorRecebidoVal, restante, tipoPagamento]
   );
 
@@ -1792,7 +1793,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
   /* ── Abre o caixa com fundo inicial ── */
   function abrirCaixa() {
-    const valor = parseFloat(valorAbertura.replace(",", ".")) || 0;
+    const valor = centavos(parseFloat(valorAbertura.replace(",", ".")) || 0);
     setTotalCaixa(valor);
     setValorAberturaNum(valor);
     localStorage.setItem("pdv_total_caixa",    String(valor));
@@ -1936,7 +1937,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
   async function confirmarPagamentoFiado() {
     if (!clienteReceberFiado) return;
-    const valor = parseFloat(valorPagamento.replace(",", "."));
+    const valor = centavos(parseFloat(valorPagamento.replace(",", ".")));
     if (!valor || valor <= 0) return;
     setSalvandoPagamento(true);
     const { error } = await db("pagamentos_fiado").insert([{
@@ -1949,7 +1950,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
     setSalvandoPagamento(false);
     if (error) { alert("Erro ao registrar pagamento: " + error.message); return; }
     // Atualiza saldo
-    setSaldoDevedor(prev => Math.max(0, prev - valor));
+    setSaldoDevedor(prev => Math.max(0, centavos(prev - valor)));
     setValorPagamento("");
     setObsPagamento("");
     setMensagem(`✅ Pagamento de ${moedaBR(valor)} registrado para ${clienteReceberFiado.nome}`);
@@ -2153,7 +2154,7 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
 
       // ── Atualiza caixa (local — independe de online/offline) ─────────────
       if (ehDinheiro) {
-        const novoTotal = totalCaixa + totalFinal;
+        const novoTotal = centavos(totalCaixa + totalFinal);
         setTotalCaixa(novoTotal);
         localStorage.setItem("pdv_total_caixa", String(novoTotal));
       }
