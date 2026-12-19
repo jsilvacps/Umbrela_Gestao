@@ -672,6 +672,19 @@ export default function ProdutosPage() {
         }
       }
 
+      if (idx.categoria >= 0) {
+        const existentes = new Set(categorias.map((c) => normNome(c.nome)));
+        const novas = new Map<string, string>();
+        for (const reg of registros) {
+          const nome = String(reg.categoria ?? "").trim();
+          if (nome && !existentes.has(normNome(nome)) && !novas.has(normNome(nome))) novas.set(normNome(nome), nome);
+        }
+        if (novas.size > 0) {
+          const { error } = await (db("categorias_produto").insert([...novas.values()].map((nome) => ({ nome }))) as any);
+          if (error) errosLinha.push(`Categorias não cadastradas: ${error.message}`);
+        }
+      }
+
       const totalOk = totalInseridos + totalAtualizados;
       const resumo = [
         totalAtualizados > 0 ? `${totalAtualizados} atualizado(s)` : "",
