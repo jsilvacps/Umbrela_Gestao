@@ -888,9 +888,10 @@ export default function ProdutosPage() {
                 <Field label="Categoria">
                   <select style={input} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                     <option value="">Selecione</option>
-                    {categorias.map((cat) => (
-                      <option key={cat.id} value={cat.nome}>{cat.nome}</option>
-                    ))}
+                    {/* cadastradas + as que já estão em uso nos produtos (ex.: vindas de planilha) */}
+                    {Array.from(new Set([...categorias.map((c) => c.nome), ...categoriasUnicas, ...(categoria ? [categoria] : [])]))
+                      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+                      .map((nome) => <option key={nome} value={nome}>{nome}</option>)}
                   </select>
                 </Field>
 
