@@ -689,8 +689,8 @@ export default function PDVPage() {
      o produto automaticamente com quantidade 1. ── */
   const barcodeBufferRef = useRef("");
   const barcodeLastKeyRef = useRef(0);
-  useEffect(() => {
-    function onBarcodeKey(e: KeyboardEvent) {
+  const leitorHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  leitorHandlerRef.current = (e: KeyboardEvent) => {
       // Ignora teclas especiais e modificadores
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       // Ignora se modal finalizar estiver aberto (não queremos interferir)
@@ -704,7 +704,10 @@ export default function PDVPage() {
           // Verifica se o foco está fora do campo de busca (se estiver no campo de busca, o fluxo normal cuida)
           const ativo = document.activeElement;
           const ehCampoBusca = ativo === refCodigo.current;
-          if (!ehCampoBusca) {
+          // No campo quantidade só trata como leitura se for um código de barras (8 a 14 números),
+          // para não confundir com uma quantidade digitada depressa
+          const quantidadeDigitada = ativo === refQtd.current && !/^\d{8,14}$/.test(buf);
+          if (!ehCampoBusca && !quantidadeDigitada) {
             e.preventDefault();
             e.stopPropagation();
             // Lança busca: coloca no campo, quantidade vazia (default 1), e aciona adicionarItem
@@ -733,7 +736,7 @@ export default function PDVPage() {
               setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
               setCodigoBusca(produto.nome);
               setProdutoSelecionado(produto);
-              confirmarLancamento(produto);
+              confirmarLancamento(produto, { qtd: 1, preco: precoPadrao });
             }, 0);
           }
         }
@@ -751,7 +754,9 @@ export default function PDVPage() {
         barcodeBufferRef.current += e.key;
         barcodeLastKeyRef.current = agora;
       }
-    }
+  };
+  useEffect(() => {
+    const onBarcodeKey = (e: KeyboardEvent) => leitorHandlerRef.current(e);
     window.addEventListener("keydown", onBarcodeKey, true);
     return () => window.removeEventListener("keydown", onBarcodeKey, true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -936,10 +941,10 @@ export default function PDVPage() {
   }, [quantidade, precoUnitario]);
 
   /* ── Confirma e lança no carrinho ── */
-  function confirmarLancamento(produto: Produto) {
-    const qtd   = parseFloat(quantidade.replace(",", ".")) || 1;
+  function confirmarLancamento(produto: Produto, leitura?: { qtd: number; preco: number }) {
+    const qtd   = leitura?.qtd ?? (parseFloat(quantidade.replace(",", ".")) || 1);
     const precoBase = feat("preco_cartao_auto") ? (produto.preco_cartao ?? produto.preco ?? 0) : (produto.preco ?? 0);
-    const preco = parseMoeda(precoUnitario || "0") || precoBase;
+    const preco = leitura?.preco ?? (parseMoeda(precoUnitario || "0") || precoBase);
 
     setCarrinho((prev) => {
       const existente = prev.find((i) => i.produto.id === produto.id && i.precoUnitario === preco);
