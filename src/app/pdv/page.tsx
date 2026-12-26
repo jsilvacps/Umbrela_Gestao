@@ -2,6 +2,7 @@
 
 import { centavos } from "@/lib/dinheiro";
 import EanNaoCadastradoModal, { type NovoProduto } from "@/components/EanNaoCadastradoModal";
+import SemPrecoModal from "@/components/SemPrecoModal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { db, supabase, getEmpresaId, signOutEmpresa } from "@/lib/supabaseClient";
@@ -136,6 +137,7 @@ export default function PDVPage() {
   });
   const [mensagem, setMensagem] = useState("");
   const [eanNovo, setEanNovo] = useState<{ ean: string; nomeBase: string; candidato: Produto | null; consultando: boolean } | null>(null);
+  const [semPreco, setSemPreco] = useState<{ produto: Produto; qtd: number } | null>(null);
 
 
   /* ── Busca rápida (autocomplete) ── */
@@ -694,7 +696,7 @@ export default function PDVPage() {
   leitorHandlerRef.current = (e: KeyboardEvent) => {
       // Ignora teclas especiais e modificadores
       if (e.ctrlKey || e.altKey || e.metaKey) return;
-      if (eanNovo) {
+      if (eanNovo || semPreco) {
         // uma leitura dentro da janela não pode confirmar o formulário
         if (e.key === "Enter") {
           if (barcodeBufferRef.current.length >= 8 && Date.now() - barcodeLastKeyRef.current < 100) { e.preventDefault(); e.stopPropagation(); }
@@ -747,7 +749,7 @@ export default function PDVPage() {
               setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
               setCodigoBusca(produto.nome);
               setProdutoSelecionado(produto);
-              confirmarLancamento(produto, { qtd: 1, preco: precoPadrao });
+              lancarLido(produto, buf, 1);
             }, 0);
           }
         }
@@ -776,8 +778,8 @@ export default function PDVPage() {
   /* ── Teclado global ── */
   const teclasHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   teclasHandlerRef.current = (e: KeyboardEvent) => {
-    if (eanNovo) {
-      if (e.key === "Escape") { e.preventDefault(); fecharEanNovo(); }
+    if (eanNovo || semPreco) {
+      if (e.key === "Escape") { e.preventDefault(); setSemPreco(null); fecharEanNovo(); }
       else if (/^F\d+$/.test(e.key)) e.preventDefault();
       return;
     }
@@ -922,6 +924,9 @@ export default function PDVPage() {
     // Enter com dropdown aberto → seleciona produto e vai para quantidade
     if (e.key === "Enter" && sugestoes.length > 0) {
       e.preventDefault();
+      const lido = codigoBusca.trim();
+      const porEan = /^\d{8,14}$/.test(lido) ? sugestoes.find((p) => p.ean === lido) : undefined;
+      if (porEan) { lancarSugestaoLida(porEan, lido); return; }
       const idx = sugestaoIdx >= 0 ? sugestaoIdx : 0;
       selecionarSugestao(sugestoes[idx]);
     }
@@ -1051,9 +1056,49 @@ export default function PDVPage() {
     setTimeout(() => refQtd.current?.focus(), 50);
   }
 
+  function precoDe(produto: Produto) {
+    return Number((feat("preco_cartao_auto") ? (produto.preco_cartao || produto.preco) : produto.preco) || 0);
+  }
+
+  // lançamento feito pelo código de barras: se o produto não tem preço, pergunta antes
+  function lancarLido(produto: Produto, lido: string | null, qtd: number) {
+    if (produto.ean && produto.ean === lido && precoDe(produto) <= 0) {
+      setCodigoBusca("");
+      setProdutoSelecionado(null);
+      setSugestoes([]);
+      setPrecoUnitario("");
+      setQuantidade("");
+      setSemPreco({ produto, qtd });
+      return;
+    }
+    confirmarLancamento(produto, { qtd, preco: precoDe(produto) });
+  }
+
   function lancarPeloEan(produto: Produto) {
-    const preco = feat("preco_cartao_auto") ? (produto.preco_cartao ?? produto.preco ?? 0) : (produto.preco ?? 0);
-    confirmarLancamento(produto, { qtd: parseFloat(quantidade.replace(",", ".")) || 1, preco });
+    lancarLido(produto, produto.ean, parseFloat(quantidade.replace(",", ".")) || 1);
+  }
+
+  async function lancarSugestaoLida(sugestao: Produto, lido: string) {
+    setSugestoes([]);
+    setSugestaoIdx(-1);
+    const qtd = parseFloat(quantidade.replace(",", ".")) || 1;
+    // busca o preço atualizado; sem internet usa o do cadastro carregado
+    const { data } = await (db("produtos").select("id, nome, codigo, ean, preco, preco_cartao, preco_fiado, unidade").eq("id", sugestao.id).maybeSingle() as any);
+    lancarLido((data as Produto) || sugestao, lido, qtd);
+  }
+
+  async function salvarPreco(preco: number, precoCartao: number): Promise<string | null> {
+    if (!semPreco) return null;
+    const { produto, qtd } = semPreco;
+    const cartao = feat("preco_cartao_auto") ? precoCartao : (produto.preco_cartao || preco);
+    const { error } = await (db("produtos").update({ preco, preco_cartao: cartao }).eq("id", produto.id) as any);
+    if (error) return `Erro ao salvar o preço: ${error.message}`;
+    const atualizado = { ...produto, preco, preco_cartao: cartao };
+    setTodosProdutos((prev) => prev.map((p) => (p.id === produto.id ? atualizado : p)));
+    setSemPreco(null);
+    confirmarLancamento(atualizado, { qtd, preco: precoDe(atualizado) });
+    syncProdutosLocal().catch(() => {});
+    return null;
   }
 
   async function vincularEanAoProduto(candidato: Produto): Promise<string | null> {
@@ -1113,6 +1158,11 @@ export default function PDVPage() {
     if (!produto) {
       setMensagem(`Produto "${codigoBusca}" não encontrado.`);
       if (await tratarEanDesconhecido(codigoBusca.trim())) return;
+      return;
+    }
+    // lido pelo EAN e sem preço no cadastro: pergunta o valor
+    if (produto.ean === codigoBusca.trim() && precoDe(produto) <= 0 && parseMoeda(precoUnitario || "0") <= 0) {
+      lancarLido(produto, produto.ean, parseFloat(quantidade.replace(",", ".")) || 1);
       return;
     }
     // Preenche campo de preço com preco_cartao (principal) ou preco se não houver
@@ -2429,6 +2479,17 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
               <div style={{ marginTop: 12, background: "#7f1d1d", color: "#fca5a5", borderRadius: 10, padding: "10px 14px", fontSize: 14 }}>
                 {mensagem}
               </div>
+            ) : null}
+
+            {semPreco ? (
+              <SemPrecoModal
+                key={semPreco.produto.id}
+                nome={semPreco.produto.nome}
+                precoCartaoAtivo={feat("preco_cartao_auto")}
+                onSalvar={salvarPreco}
+                onSemValor={() => { confirmarLancamento(semPreco.produto, { qtd: semPreco.qtd, preco: 0 }); setSemPreco(null); }}
+                onFechar={() => { setSemPreco(null); fecharEanNovo(); }}
+              />
             ) : null}
 
             {eanNovo ? (
