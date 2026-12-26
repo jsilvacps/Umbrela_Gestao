@@ -1,6 +1,7 @@
 "use client";
 
 import { centavos } from "@/lib/dinheiro";
+import EanNaoCadastradoModal, { type NovoProduto } from "@/components/EanNaoCadastradoModal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { db, supabase, getEmpresaId, signOutEmpresa } from "@/lib/supabaseClient";
@@ -134,8 +135,8 @@ export default function PDVPage() {
     } catch { return []; }
   });
   const [mensagem, setMensagem] = useState("");
-  const [vincularEan, setVincularEan] = useState<{ ean: string; nomeBase: string; candidato: Produto } | null>(null);
-  const [vincularManual, setVincularManual] = useState<{ ean: string; busca: string } | null>(null);
+  const [eanNovo, setEanNovo] = useState<{ ean: string; nomeBase: string; candidato: Produto | null; consultando: boolean } | null>(null);
+
 
   /* ── Busca rápida (autocomplete) ── */
   const [todosProdutos, setTodosProdutos] = useState<Produto[]>([]);
@@ -693,6 +694,15 @@ export default function PDVPage() {
   leitorHandlerRef.current = (e: KeyboardEvent) => {
       // Ignora teclas especiais e modificadores
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (eanNovo) {
+        // uma leitura dentro da janela não pode confirmar o formulário
+        if (e.key === "Enter") {
+          if (barcodeBufferRef.current.length >= 8 && Date.now() - barcodeLastKeyRef.current < 100) { e.preventDefault(); e.stopPropagation(); }
+          barcodeBufferRef.current = "";
+          barcodeLastKeyRef.current = 0;
+          return;
+        }
+      }
       // Ignora se modal finalizar estiver aberto (não queremos interferir)
       if (e.key === "Enter") {
         const buf = barcodeBufferRef.current.replace(/^\*+|\*+$/g, "");
@@ -717,11 +727,12 @@ export default function PDVPage() {
             setPrecoUnitario("");
             // Aguarda o estado atualizar e então dispara a busca
             setTimeout(async () => {
-              const { data } = await (db("produtos") as any)
+              const resposta = await (db("produtos") as any)
                 .select("id, nome, codigo, ean, preco, preco_cartao, preco_fiado, unidade")
                 .or(`codigo.eq.${buf},ean.eq.${buf}`)
                 .limit(1)
                 .maybeSingle();
+              const data = resposta.data || todosProdutos.find((p) => p.ean === buf || p.codigo === buf);
               if (!data) {
                 setMensagem(`Produto "${buf}" não encontrado.`);
                 setCodigoBusca("");
@@ -765,6 +776,11 @@ export default function PDVPage() {
   /* ── Teclado global ── */
   const teclasHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   teclasHandlerRef.current = (e: KeyboardEvent) => {
+    if (eanNovo) {
+      if (e.key === "Escape") { e.preventDefault(); fecharEanNovo(); }
+      else if (/^F\d+$/.test(e.key)) e.preventDefault();
+      return;
+    }
     if (e.key === "F2") { e.preventDefault(); refCodigo.current?.focus(); refCodigo.current?.select(); return; }
     if (e.key === "F3") { e.preventDefault(); abrirFinalizar(); return; }
     if (e.key === "F4" && feat("buscar_cupons")) { e.preventDefault(); abrirBuscarCupons(); return; }
@@ -1005,9 +1021,13 @@ export default function PDVPage() {
 
   async function tratarEanDesconhecido(ean: string): Promise<boolean> {
     if (!/^\d{8,14}$/.test(ean)) return false;
+    setMensagem("");
+    setCodigoBusca("");
+    setEanNovo({ ean, nomeBase: "", candidato: null, consultando: true });   // a janela abre na hora
+
     let nomeBase = "";
     try {
-      const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${ean}.json`);
+      const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${ean}.json`, { signal: AbortSignal.timeout(8000) });
       const json = await res.json();
       if (json.status === 1 && json.product) {
         const p = json.product;
@@ -1016,43 +1036,56 @@ export default function PDVPage() {
     } catch { /* ignora */ }
     if (!nomeBase) {
       try {
-        const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${ean}`);
+        const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${ean}`, { signal: AbortSignal.timeout(8000) });
         const json = await res.json();
         if (json.code === "OK" && json.items?.length > 0) nomeBase = json.items[0].title || "";
       } catch { /* ignora */ }
     }
-    if (!nomeBase) {
-      setMensagem(`EAN ${ean} sem registro.`);
-      setVincularManual({ ean, busca: "" });
-      return true;
-    }
-    const candidato = acharProdutoParecido(nomeBase);
-    if (!candidato) {
-      setMensagem(`EAN ${ean} sem registro (base nacional: "${nomeBase}").`);
-      setVincularManual({ ean, busca: "" });
-      return true;
-    }
-    setMensagem("");
-    setVincularEan({ ean, nomeBase, candidato });
+    const candidato = nomeBase ? acharProdutoParecido(nomeBase) : null;
+    setEanNovo((atual) => (atual?.ean === ean ? { ean, nomeBase, candidato, consultando: false } : atual));
     return true;
   }
 
-  async function confirmarVinculoEan(eanManual?: string, produtoManual?: Produto) {
-    const ean = eanManual ?? vincularEan?.ean;
-    const candidato = produtoManual ?? vincularEan?.candidato;
-    if (!ean || !candidato) return;
+  function fecharEanNovo() {
+    setEanNovo(null);
+    setTimeout(() => refQtd.current?.focus(), 50);
+  }
+
+  function lancarPeloEan(produto: Produto) {
+    const preco = feat("preco_cartao_auto") ? (produto.preco_cartao ?? produto.preco ?? 0) : (produto.preco ?? 0);
+    confirmarLancamento(produto, { qtd: parseFloat(quantidade.replace(",", ".")) || 1, preco });
+  }
+
+  async function vincularEanAoProduto(candidato: Produto): Promise<string | null> {
+    if (!eanNovo) return null;
+    const { ean } = eanNovo;
     const { error } = await (db("produtos").update({ ean }).eq("id", candidato.id) as any);
-    if (error) { setMensagem(`Erro ao vincular EAN: ${error.message}`); setVincularEan(null); setVincularManual(null); return; }
+    if (error) return `Erro ao vincular EAN: ${error.message}`;
     const atualizado = { ...candidato, ean } as Produto;
     setTodosProdutos((prev) => prev.map((p) => (p.id === candidato.id ? atualizado : p)));
-    setVincularEan(null);
-    setVincularManual(null);
-    setMensagem("");
-    const precoPadrao = feat("preco_cartao_auto") ? (atualizado.preco_cartao ?? atualizado.preco ?? 0) : (atualizado.preco ?? 0);
-    setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
-    setCodigoBusca(atualizado.nome);
-    setProdutoSelecionado(atualizado);
-    confirmarLancamento(atualizado);
+    setEanNovo(null);
+    lancarPeloEan(atualizado);
+    syncProdutosLocal().catch(() => {});
+    return null;
+  }
+
+  async function cadastrarProdutoNoPdv(novo: NovoProduto): Promise<string | null> {
+    if (!eanNovo) return null;
+    const { ean } = eanNovo;
+    const existente = await (db("produtos").select("nome").eq("ean", ean).limit(1).maybeSingle() as any);
+    if (existente.error) return "Sem conexão: não foi possível cadastrar agora.";
+    if (existente.data) return `Este código já está no produto "${existente.data.nome}".`;
+    const { data, error } = await (db("produtos")
+      .insert([{ nome: novo.nome, ean, preco: novo.preco, preco_cartao: novo.precoCartao, unidade: novo.unidade, categoria: novo.categoria || null, estoque: 0 }])
+      .select("id, nome, codigo, ean, preco, preco_cartao, preco_fiado, unidade")
+      .single() as any);
+    if (error) return `Erro ao cadastrar: ${error.message}`;
+    const produto = data as Produto;
+    setTodosProdutos((prev) => [...prev, produto]);
+    setEanNovo(null);
+    lancarPeloEan(produto);
+    syncProdutosLocal().catch(() => {});
+    return null;
   }
 
   /* ── Submit do formulário (Enter no preço unitário ou botão) ── */
@@ -2398,54 +2431,16 @@ ${dados.descontoVal > 0 ? `<div class="tot"><span>Subtotal</span><span>${moedaBR
               </div>
             ) : null}
 
-            {vincularManual ? (
-              <div style={{ marginTop: 12, background: "#1e3a5f", color: "#dbeafe", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
-                <div>Este EAN já é de um produto cadastrado? Busque pelo nome para vincular:</div>
-                <input
-                  value={vincularManual.busca}
-                  onChange={(e) => setVincularManual({ ...vincularManual, busca: e.target.value })}
-                  placeholder="Digite o nome do produto"
-                  style={{ width: "100%", marginTop: 8, padding: "9px 12px", borderRadius: 8, border: "none", fontSize: 15, boxSizing: "border-box", color: "#0f172a" }}
-                />
-                {(() => {
-                  const sa = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-                  const t = sa(vincularManual.busca.trim());
-                  if (t.length < 2) return null;
-                  const lista = todosProdutos.filter((p) => !p.ean && sa(p.nome).includes(t)).slice(0, 6);
-                  if (lista.length === 0) return <div style={{ marginTop: 8, opacity: 0.8 }}>Nenhum produto sem EAN com esse nome.</div>;
-                  return (
-                    <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-                      {lista.map((p) => (
-                        <button key={p.id} type="button" onClick={() => confirmarVinculoEan(vincularManual.ean, p)}
-                          style={{ textAlign: "left", padding: "8px 12px", borderRadius: 8, border: "none", background: "#fff", color: "#0f172a", fontWeight: 600, cursor: "pointer" }}>
-                          {p.nome}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })()}
-                <button type="button" onClick={() => setVincularManual(null)}
-                  style={{ marginTop: 10, padding: "8px 14px", borderRadius: 8, border: "none", background: "#475569", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-                  Fechar
-                </button>
-              </div>
-            ) : null}
-
-            {vincularEan ? (
-              <div style={{ marginTop: 12, background: "#1e3a5f", color: "#dbeafe", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
-                <div>EAN <b>{vincularEan.ean}</b> não cadastrado. Na base nacional: <b>{vincularEan.nomeBase}</b>.</div>
-                <div style={{ marginTop: 6 }}>Vincular ao produto <b>{vincularEan.candidato.nome}</b>?</div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <button type="button" onClick={() => confirmarVinculoEan()}
-                    style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-                    Vincular e lançar
-                  </button>
-                  <button type="button" onClick={() => setVincularEan(null)}
-                    style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: "none", background: "#475569", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-                    Não
-                  </button>
-                </div>
-              </div>
+            {eanNovo ? (
+              <EanNaoCadastradoModal
+                key={eanNovo.ean}
+                {...eanNovo}
+                produtos={todosProdutos}
+                precoCartaoAtivo={feat("preco_cartao_auto")}
+                onVincular={vincularEanAoProduto}
+                onCadastrar={cadastrarProdutoNoPdv}
+                onFechar={fecharEanNovo}
+              />
             ) : null}
 
           </section>
