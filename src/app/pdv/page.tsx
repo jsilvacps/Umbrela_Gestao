@@ -729,6 +729,7 @@ export default function PDVPage() {
   leitorHandlerRef.current = (e: KeyboardEvent) => {
       // Ignora teclas especiais e modificadores
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (document.querySelector("[data-mensagem-aberta]")) return; // mensagem do suporte na tela
       if ((e.key === "Enter" || e.key.length === 1) && leituraTimerRef.current) { clearTimeout(leituraTimerRef.current); leituraTimerRef.current = null; }
       if (eanNovo || semPreco) {
         // uma leitura dentro da janela não pode confirmar o formulário
@@ -798,6 +799,7 @@ export default function PDVPage() {
   /* ── Teclado global ── */
   const teclasHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   teclasHandlerRef.current = (e: KeyboardEvent) => {
+    if (document.querySelector("[data-mensagem-aberta]")) return; // mensagem do suporte na tela
     if (eanNovo || semPreco) {
       if (e.key === "Escape") { e.preventDefault(); setSemPreco(null); fecharEanNovo(); }
       else if (/^F\d+$/.test(e.key)) e.preventDefault();
@@ -839,6 +841,7 @@ export default function PDVPage() {
     if (!modalFinalizar) return;
     const subtipos: Array<"debito" | "credito" | "alimentacao"> = ["debito", "credito", "alimentacao"];
     function onKey(e: KeyboardEvent) {
+      if (document.querySelector("[data-mensagem-aberta]")) return; // mensagem do suporte na tela
       // Se sub-modal de cliente estiver aberto, não interceptar teclas
       if (modalSelecionarClienteRef.current || modalNovoClienteRef.current) return;
       const k = e.key.toUpperCase();

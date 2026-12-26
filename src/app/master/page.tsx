@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import type { CSSProperties } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { gerarChave } from "@/lib/licenca";
+import MasterMensagens from "@/components/MasterMensagens";
 import {
   TODAS_FEATURES, type FeatureKey,
   listarEmpresasComFeatures, salvarFeaturesEmpresa,
@@ -718,6 +719,7 @@ export default function MasterPage() {
 
           return (
             <>
+              <MasterMensagens clientes={clientes} onlineIds={onlineIds} />
               {/* Resumo */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, marginBottom: 24 }}>
                 {(["aberto","em_atendimento","resolvido"] as const).map(s => (

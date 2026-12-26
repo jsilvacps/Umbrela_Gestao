@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import PresenceTracker from "@/components/PresenceTracker";
+import MensagemCliente from "@/components/MensagemCliente";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default function RootLayout({
         <PresenceTracker />
         <PWAInstallBanner />
         {children}
+        <MensagemCliente />
       </body>
     </html>
   );
