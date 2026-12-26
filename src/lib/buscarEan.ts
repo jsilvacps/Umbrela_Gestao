@@ -26,7 +26,27 @@ async function consultar(termos: string) {
   throw new Error("A base de códigos não respondeu. Tente de novo em instantes.");
 }
 
+async function buscarPorCodigo(codigo: string): Promise<OpcaoEan[]> {
+  const url = `https://world.openfoodfacts.org/api/v2/product/${codigo}.json?fields=product_name,product_name_pt,brands,quantity`;
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  } catch {
+    throw new Error("A base de códigos não respondeu. Tente de novo em instantes.");
+  }
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error("A base de códigos não respondeu. Tente de novo em instantes.");
+  const p = (await res.json()).product;
+  const nome = String(p?.product_name_pt || p?.product_name || "").trim();
+  if (!nome) return [];
+  return [{ ean: codigo, nome, marca: String(p.brands || "").trim(), tamanho: String(p.quantity || "").trim(), mesmoTamanho: false }];
+}
+
 export async function buscarEanPorNome(descricao: string): Promise<OpcaoEan[]> {
+  // se digitou só números, procura pelo código
+  const codigo = descricao.replace(/[*\s]/g, "");
+  if (/^\d{8,14}$/.test(codigo)) return buscarPorCodigo(codigo);
+
   const tamanho = medida(descricao);
   const palavras = descricao
     .replace(/\d+(?:[.,]\d+)?\s*(ml|kg|lt|l|g)\b/gi, " ")

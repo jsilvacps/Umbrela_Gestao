@@ -738,7 +738,7 @@ export default function ProdutosPage() {
   }
 
   const [editandoInline, setEditandoInline] = useState<{
-    id: string; nome: string; categoria: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
+    id: string; nome: string; ean: string; categoria: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
   } | null>(null);
   const [salvandoInline, setSalvandoInline] = useState(false);
 
@@ -770,6 +770,7 @@ export default function ProdutosPage() {
     setEditandoInline({
       id: produto.id,
       nome: produto.nome,
+      ean: produto.ean || "",
       categoria: produto.categoria || "",
       custo: formatarDinheiroInput(String(Math.round(Number(produto.custo || 0) * 100))),
       preco: formatarDinheiroInput(String(Math.round(Number(produto.preco || 0) * 100))),
@@ -781,9 +782,13 @@ export default function ProdutosPage() {
 
   async function salvarInline() {
     if (!editandoInline) return;
+    const ean = editandoInline.ean.trim();
+    const outro = ean ? produtos.find((p) => p.ean === ean && p.id !== editandoInline.id) : undefined;
+    if (outro) { alert(`O código ${ean} já está no produto "${outro.nome}".`); return; }
     setSalvandoInline(true);
     const { error } = await (db("produtos").update({
       nome: editandoInline.nome.trim(),
+      ean: ean || null,
       categoria: editandoInline.categoria || null,
       custo: parseBRL(editandoInline.custo),
       preco: parseBRL(editandoInline.preco),
@@ -1050,7 +1055,7 @@ export default function ProdutosPage() {
                           </div>
                           <div>
                             <span style={cardLabel}>EAN</span>
-                            <div style={cardVal}>{produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>
+                            {inline ? <input style={inputInline} value={editandoInline!.ean} inputMode="numeric" placeholder="Código de barras" onChange={(e) => setEditandoInline({ ...editandoInline!, ean: e.target.value.replace(/\D/g, "") })} /> : <div style={cardVal}>{produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>}
                           </div>
                           <div>
                             <span style={cardLabel}>Custo</span>
@@ -1165,7 +1170,7 @@ export default function ProdutosPage() {
                           )}
                         </div>
                         <div>{produto.codigo || "-"}</div>
-                        <div>{produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>
+                        <div>{inline ? <input style={inputInline} value={editandoInline!.ean} inputMode="numeric" placeholder="Código de barras" onChange={(e) => setEditandoInline({ ...editandoInline!, ean: e.target.value.replace(/\D/g, "") })} /> : produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>
                         <div>
                           {inline ? (
                             <input style={inputInline} value={editandoInline!.custo} inputMode="numeric"

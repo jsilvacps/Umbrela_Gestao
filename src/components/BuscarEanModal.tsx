@@ -44,12 +44,18 @@ export default function BuscarEanModal({ nomeProduto, onEscolher, onFechar }: Pr
         <div style={{ color: "#66758a", fontSize: 13, marginBottom: 10 }}>Produto: {nomeProduto}</div>
 
         <form onSubmit={(e) => { e.preventDefault(); buscar(termo); }} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input value={termo} onChange={(e) => setTermo(e.target.value)} style={{ flex: 1, minWidth: 0, padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 10, fontSize: 14 }} />
+          <input placeholder="Nome ou código de barras" value={termo} onChange={(e) => setTermo(e.target.value)} style={{ flex: 1, minWidth: 0, padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 10, fontSize: 14 }} />
           <button type="submit" disabled={buscando} style={{ padding: "10px 14px", border: 0, borderRadius: 10, background: "#2563eb", color: "#fff", fontWeight: 800, cursor: "pointer" }}>Buscar</button>
         </form>
 
         {buscando && <div style={{ color: "#64748b", padding: 8 }}>Procurando… pode levar alguns segundos.</div>}
         {aviso && <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 10, padding: 10, fontSize: 13, marginBottom: 8 }}>{aviso}</div>}
+
+        {!buscando && /^\d{8,14}$/.test(termo.trim()) && opcoes.length === 0 && (
+          <button type="button" onClick={() => escolher(termo.trim())} style={{ width: "100%", marginBottom: 6, padding: 10, border: 0, borderRadius: 10, background: "#16a34a", color: "#fff", fontWeight: 800, cursor: "pointer" }}>
+            Usar o código {termo.trim()} neste produto
+          </button>
+        )}
 
         {opcoes.length > 0 && (
           <div style={{ fontSize: 12, color: "#64748b", marginBottom: 6 }}>Confira o número com a embalagem antes de escolher.</div>
