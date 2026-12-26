@@ -1,5 +1,6 @@
 'use client';
 
+import MensagemCliente from "@/components/MensagemCliente";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import HeaderUmbrela from "@/components/HeaderUmbrela";
@@ -1496,6 +1497,7 @@ html, body { width: ${interno}mm; font-family: Arial, sans-serif; -webkit-print-
 
   return (
     <main style={{ minHeight: "100vh", display: "flex", background: "#f5f7f5" }}>
+      <MensagemCliente />
 
       {/* ── Sidebar ── */}
       {!isMobile && (

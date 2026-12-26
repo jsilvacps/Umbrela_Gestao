@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { supabase, getEmpresaId } from "@/lib/supabaseClient";
 
@@ -17,8 +17,6 @@ export default function MensagemCliente() {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
-  const [encerrada, setEncerrada] = useState(false);
-  const pedidoVisto = useRef<number | null>(null);
   const fora = !!pathname && (pathname.startsWith("/master") || pathname.startsWith("/ativacao"));
 
   const procurar = useCallback(async () => {
@@ -34,23 +32,6 @@ export default function MensagemCliente() {
     const timer = setInterval(procurar, 60_000);
     return () => clearInterval(timer);
   }, [fora, pathname, procurar]);
-
-  // pedido do master para encerrar a tela: só vale para telas que já estavam abertas
-  useEffect(() => {
-    if (fora) return;
-    async function verificar() {
-      const empresa = getEmpresaId();
-      if (!empresa) return;
-      const { data, error } = await supabase.rpc("tela_pedido", { p_empresa_id: empresa });
-      if (error) return;
-      const pedido = Number(data) || 0;
-      if (pedidoVisto.current !== null && pedido > pedidoVisto.current) setEncerrada(true);
-      pedidoVisto.current = Math.max(pedido, pedidoVisto.current ?? 0);
-    }
-    verificar();
-    const timer = setInterval(verificar, 30_000);
-    return () => clearInterval(timer);
-  }, [fora]);
 
   // tentar fechar sem responder mostra o aviso do navegador
   useEffect(() => {
@@ -77,17 +58,7 @@ export default function MensagemCliente() {
     procurar();
   }
 
-  if (fora) return null;
-  if (encerrada) {
-    return (
-      <div data-mensagem-aberta style={{ position: "fixed", inset: 0, zIndex: 6000, background: "#0f172a", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 20, textAlign: "center" }}>
-        <div style={{ fontWeight: 900, fontSize: 24 }}>Tela encerrada pelo suporte</div>
-        <div style={{ color: "#94a3b8" }}>Para continuar usando o sistema, clique abaixo.</div>
-        <button type="button" onClick={() => { setEncerrada(false); procurar(); }} style={{ ...botao, width: 260 }}>Abrir o sistema</button>
-      </div>
-    );
-  }
-  if (!msg) return null;
+  if (!msg || fora) return null;
 
   return (
     <div data-mensagem-aberta style={{ position: "fixed", inset: 0, zIndex: 5000, background: "rgba(15,23,42,.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
