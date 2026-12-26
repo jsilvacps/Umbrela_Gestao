@@ -1,7 +1,6 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import PresenceTracker from "@/components/PresenceTracker";
-import PWAInstallBanner from "@/components/PWAInstallBanner";
+import TelaEncerrada from "@/components/TelaEncerrada";
 
 export const metadata: Metadata = {
   title: "Umbrela Gestão",
@@ -27,8 +26,6 @@ export const viewport: Viewport = {
   themeColor: "#16a34a",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -38,10 +35,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body>
-        <PresenceTracker />
-        <PWAInstallBanner />
+      <body className="app-shell">
         {children}
+        <TelaEncerrada />
       </body>
     </html>
   );

@@ -48,3 +48,6 @@ next-env.d.ts
 /dist-electron-build/
 C:/Temp/horti-build/
 .claude/
+
+# pastas grandes em quarentena (só neste computador)
+/quarentena/local/
