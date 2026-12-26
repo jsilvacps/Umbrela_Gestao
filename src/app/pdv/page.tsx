@@ -692,10 +692,44 @@ export default function PDVPage() {
      o produto automaticamente com quantidade 1. ── */
   const barcodeBufferRef = useRef("");
   const barcodeLastKeyRef = useRef(0);
+  const leituraTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function processarLeitura(buf: string, qtd: number) {
+    // Lança busca: coloca no campo, quantidade vazia (default 1), e aciona adicionarItem
+    setQuantidade("");
+    setCodigoBusca(buf);
+    setProdutoSelecionado(null);
+    setPrecoUnitario("");
+    // Aguarda o estado atualizar e então dispara a busca
+    setTimeout(async () => {
+      const resposta = await (db("produtos") as any)
+        .select("id, nome, codigo, ean, preco, preco_cartao, preco_fiado, unidade")
+        .or(`codigo.eq.${buf},ean.eq.${buf}`)
+        .limit(1)
+        .maybeSingle();
+      const data = resposta.data || todosProdutos.find((p) => p.ean === buf || p.codigo === buf);
+      if (!data) {
+        setMensagem(`Produto "${buf}" não encontrado.`);
+        setCodigoBusca("");
+        refQtd.current?.focus();
+        if (!(await tratarEanDesconhecido(buf))) setTimeout(() => setMensagem(""), 3000);
+        return;
+      }
+      const produto = data as Produto;
+      const precoPadrao = feat("preco_cartao_auto")
+        ? (produto.preco_cartao ?? produto.preco ?? 0)
+        : (produto.preco ?? 0);
+      setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
+      setCodigoBusca(produto.nome);
+      setProdutoSelecionado(produto);
+      lancarLido(produto, buf, qtd);
+    }, 0);
+  }
+
   const leitorHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   leitorHandlerRef.current = (e: KeyboardEvent) => {
       // Ignora teclas especiais e modificadores
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if ((e.key === "Enter" || e.key.length === 1) && leituraTimerRef.current) { clearTimeout(leituraTimerRef.current); leituraTimerRef.current = null; }
       if (eanNovo || semPreco) {
         // uma leitura dentro da janela não pode confirmar o formulário
         if (e.key === "Enter") {
@@ -722,35 +756,7 @@ export default function PDVPage() {
           if (!ehCampoBusca && !quantidadeDigitada) {
             e.preventDefault();
             e.stopPropagation();
-            // Lança busca: coloca no campo, quantidade vazia (default 1), e aciona adicionarItem
-            setQuantidade("");
-            setCodigoBusca(buf);
-            setProdutoSelecionado(null);
-            setPrecoUnitario("");
-            // Aguarda o estado atualizar e então dispara a busca
-            setTimeout(async () => {
-              const resposta = await (db("produtos") as any)
-                .select("id, nome, codigo, ean, preco, preco_cartao, preco_fiado, unidade")
-                .or(`codigo.eq.${buf},ean.eq.${buf}`)
-                .limit(1)
-                .maybeSingle();
-              const data = resposta.data || todosProdutos.find((p) => p.ean === buf || p.codigo === buf);
-              if (!data) {
-                setMensagem(`Produto "${buf}" não encontrado.`);
-                setCodigoBusca("");
-                refQtd.current?.focus();
-                if (!(await tratarEanDesconhecido(buf))) setTimeout(() => setMensagem(""), 3000);
-                return;
-              }
-              const produto = data as Produto;
-              const precoPadrao = feat("preco_cartao_auto")
-                ? (produto.preco_cartao ?? produto.preco ?? 0)
-                : (produto.preco ?? 0);
-              setPrecoUnitario(String(precoPadrao.toFixed(2)).replace(".", ","));
-              setCodigoBusca(produto.nome);
-              setProdutoSelecionado(produto);
-              lancarLido(produto, buf, 1);
-            }, 0);
+            processarLeitura(buf, 1);
           }
         }
         barcodeLastKeyRef.current = 0;
@@ -766,6 +772,20 @@ export default function PDVPage() {
         }
         barcodeBufferRef.current += e.key;
         barcodeLastKeyRef.current = agora;
+
+        // leitor que não manda Enter: se um código de barras entrou e as teclas pararam, lança sozinho
+        const lido = barcodeBufferRef.current.replace(/^\*+|\*+$/g, "");
+        const ativo = document.activeElement;
+        const noPdv = ativo === refQtd.current || ativo === refCodigo.current || ativo === refPrecoUnit.current || ativo === document.body;
+        if (!eanNovo && !semPreco && noPdv && /^\d{8,14}$/.test(lido)) {
+          // no campo de produto vale a quantidade digitada antes; nos demais, 1 unidade
+          const qtd = ativo === refCodigo.current ? (parseFloat(quantidade.replace(",", ".")) || 1) : 1;
+          leituraTimerRef.current = setTimeout(() => {
+            barcodeBufferRef.current = "";
+            barcodeLastKeyRef.current = 0;
+            processarLeitura(lido, qtd);
+          }, 150);
+        }
       }
   };
   useEffect(() => {
