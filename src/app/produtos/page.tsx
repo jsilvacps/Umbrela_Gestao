@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import HeaderUmbrela from "@/components/HeaderUmbrela";
 import BarcodeScannerModal from "@/components/BarcodeScannerModal";
+import BuscarEanModal from "@/components/BuscarEanModal";
 import { supabase, db } from "@/lib/supabaseClient";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { temFeature } from "@/lib/features";
@@ -722,6 +723,20 @@ export default function ProdutosPage() {
 
   const [buscaLista, setBuscaLista] = useState("");
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [buscandoEan, setBuscandoEan] = useState<Produto | null>(null);
+
+  async function salvarEanEncontrado(ean: string): Promise<string | null> {
+    if (!buscandoEan) return null;
+    const outro = produtos.find((p) => p.ean === ean && p.id !== buscandoEan.id);
+    if (outro) return `O código ${ean} já está no produto "${outro.nome}".`;
+    const { error } = await (db("produtos").update({ ean }) as any).eq("id", buscandoEan.id);
+    if (error) return "Erro ao salvar: " + error.message;
+    setBuscandoEan(null);
+    setMensagem(`✅ Código ${ean} salvo em "${buscandoEan.nome}".`);
+    carregarDados();
+    return null;
+  }
+
   const [editandoInline, setEditandoInline] = useState<{
     id: string; nome: string; categoria: string; custo: string; preco: string; preco_cartao: string; preco_fiado: string; estoque: string;
   } | null>(null);
@@ -1035,7 +1050,7 @@ export default function ProdutosPage() {
                           </div>
                           <div>
                             <span style={cardLabel}>EAN</span>
-                            <div style={cardVal}>{produto.ean || "-"}</div>
+                            <div style={cardVal}>{produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>
                           </div>
                           <div>
                             <span style={cardLabel}>Custo</span>
@@ -1150,7 +1165,7 @@ export default function ProdutosPage() {
                           )}
                         </div>
                         <div>{produto.codigo || "-"}</div>
-                        <div>{produto.ean || "-"}</div>
+                        <div>{produto.ean || <button type="button" onClick={() => setBuscandoEan(produto)} style={{ ...editButton, padding: "4px 10px", fontSize: 12 }}>🔍 Buscar</button>}</div>
                         <div>
                           {inline ? (
                             <input style={inputInline} value={editandoInline!.custo} inputMode="numeric"
@@ -1217,6 +1232,10 @@ export default function ProdutosPage() {
       </div>
 
       {/* Modal scanner de câmera */}
+        {buscandoEan && (
+          <BuscarEanModal key={buscandoEan.id} nomeProduto={buscandoEan.nome} onEscolher={salvarEanEncontrado} onFechar={() => setBuscandoEan(null)} />
+        )}
+
       {scannerAberto && (
         <BarcodeScannerModal
           onScanned={aoEscanear}
